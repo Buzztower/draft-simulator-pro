@@ -31,24 +31,30 @@ export function PickCard(props: PickCardProps) {
     <article
       data-preview={preview}
       aria-label={`Pick ${overall}`}
-      className={`relative grid min-h-18 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border px-3 py-2.5 transition-colors ${
-        onTheClock ? 'border-emerald bg-surface' : 'border-border bg-surface'
-      } ${player || onTheClock ? '' : 'border-dashed'} ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
+      className={`relative grid min-h-18 grid-cols-[3.5rem_minmax(0,1fr)] border transition-colors ${
+        onTheClock
+          ? 'border-emerald bg-emerald text-canvas'
+          : player
+            ? 'border-border bg-surface'
+            : 'border-dashed border-border'
+      } ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
     >
-      <div className="text-center">
+      <div
+        className={`flex flex-col items-center justify-center ${
+          onTheClock ? '' : player ? 'bg-elevated' : 'text-secondary'
+        }`}
+      >
+        <p className="font-display text-4xl leading-none font-bold">{overall}</p>
         <p
-          className={`font-display text-3xl leading-none font-bold ${player || onTheClock ? '' : 'text-secondary'}`}
+          className={`mt-0.5 font-mono text-xs tabular-nums ${onTheClock ? '' : 'text-secondary'}`}
         >
-          {overall}
-        </p>
-        <p className="mt-1 font-mono text-xs text-secondary tabular-nums">
           {formatSlot(round, pickInRound)}
         </p>
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           {player ? (
-            <p className="truncate font-semibold">
+            <p className="truncate font-display text-2xl leading-none font-semibold">
               {href ? (
                 <a href={href} className="outline-none after:absolute after:inset-0">
                   {player.name}
@@ -58,14 +64,22 @@ export function PickCard(props: PickCardProps) {
               )}
             </p>
           ) : (
-            <p className={onTheClock ? 'font-semibold text-emerald' : 'text-secondary'}>
+            <p
+              className={
+                onTheClock
+                  ? 'font-display text-2xl leading-none font-bold'
+                  : 'text-label text-secondary'
+              }
+            >
               {onTheClock ? 'On the clock' : 'Upcoming'}
             </p>
           )}
-          <TeamBadge code={team} />
+          <span className="text-primary">
+            <TeamBadge code={team} />
+          </span>
         </div>
         {player && delta && (
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <PositionPill position={player.position} />
             <p className="min-w-0 flex-1 truncate text-label text-secondary">{player.school}</p>
             <p
