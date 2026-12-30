@@ -10,3 +10,12 @@ export function createSupabaseBrowserClient() {
   }
   return createBrowserClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 }
+
+/** Opens an anonymous guest session unless someone is already signed in. */
+export async function ensureSession(): Promise<void> {
+  const { auth } = createSupabaseBrowserClient();
+  const { data } = await auth.getSession();
+  if (data.session) return;
+  const { error } = await auth.signInAnonymously();
+  if (error) throw new Error('We could not open a guest session. Wait a minute, then try again.');
+}

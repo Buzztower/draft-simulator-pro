@@ -2,10 +2,13 @@
 // Add a page here once its route exists.
 const links = [
   { href: '/simulator', label: 'Mock draft' },
+  { href: '/rooms/new', label: 'Rooms' },
   { href: '/draft-order', label: 'Draft order' },
   { href: '/big-board', label: 'Big board' },
   { href: '/teams', label: 'Teams' },
 ];
+const linkClass =
+  'text-label text-secondary hover:text-primary aria-[current=page]:text-primary inline-flex min-h-11 items-center px-1.5 font-medium min-[380px]:whitespace-nowrap transition-colors aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8 sm:px-3';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
@@ -26,15 +29,18 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
       </svg>
       DraftSimulatorPro
     </a>
-    <nav aria-label="Main">
-      <ul class="-mx-3 flex">
+    <a
+      href="/my-mocks"
+      aria-current={path === '/my-mocks' ? 'page' : undefined}
+      class={`${linkClass} -mr-1.5 sm:-mr-3 lg:order-last`}
+    >
+      My mocks
+    </a>
+    <nav aria-label="Main" class="w-full lg:ml-auto lg:w-auto">
+      <ul class="-mx-1.5 flex justify-between sm:-mx-3 sm:justify-start lg:mx-0">
         {links.map(({ href, label }) => (
           <li>
-            <a
-              href={href}
-              aria-current={path === href ? 'page' : undefined}
-              class="text-label text-secondary hover:text-primary aria-[current=page]:text-primary inline-flex min-h-11 items-center px-3 font-medium transition-colors aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
-            >
+            <a href={href} aria-current={path === href ? 'page' : undefined} class={linkClass}>
               {label}
             </a>
           </li>

@@ -9,6 +9,9 @@ export function OfferCard(props: {
   onAccept: () => void;
   onDecline: () => void;
   onChange: () => void;
+  /** In a draft room, who is offering. */
+  from?: string;
+  busy?: boolean;
 }) {
   const { userTeam, cpuTeam, userSends, cpuSends } = props.offer;
   return (
@@ -17,7 +20,9 @@ export function OfferCard(props: {
       className="absolute inset-x-2 bottom-2 z-10 max-h-[calc(100%-1rem)] overflow-y-auto border border-amber bg-surface transition duration-200 @4xl:left-auto @4xl:w-96 starting:translate-y-2 starting:opacity-0"
     >
       <h2 className="bg-amber px-4 py-2.5 font-display text-2xl leading-tight font-bold text-canvas">
-        The {getTeam(cpuTeam).name} want to trade with {userTeam}
+        {props.from
+          ? `${props.from} (${cpuTeam}) wants to trade with ${userTeam}`
+          : `The ${getTeam(cpuTeam).name} want to trade with ${userTeam}`}
       </h2>
       <div className="p-4">
         <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-label">
@@ -28,10 +33,10 @@ export function OfferCard(props: {
         </dl>
         <TradeBalanceMeter youSend={sideValue(userSends)} youGet={sideValue(cpuSends)} />
         <div className="mt-4 flex gap-2">
-          <Button variant="trade" className="flex-1" onClick={props.onAccept}>
+          <Button variant="trade" className="flex-1" disabled={props.busy} onClick={props.onAccept}>
             Accept
           </Button>
-          <Button className="flex-1" onClick={props.onDecline}>
+          <Button className="flex-1" disabled={props.busy} onClick={props.onDecline}>
             Decline
           </Button>
           <Button variant="quiet" onClick={props.onChange}>

@@ -3,17 +3,19 @@ export interface AnalyticsEvents {
   mock_started: { teams: number; rounds: number };
   trade_completed: { source: 'offer' | 'proposal' };
   mock_completed: { rounds: number; grade: string };
+  room_created: { mode: string; rounds: number };
+  room_joined: { mode: string };
   mock_shared: { method: 'link' | 'x' | 'reddit' };
 }
 export type EventName = keyof AnalyticsEvents;
 
 /**
- * The page an event is filed under. Query strings hold draft settings, and a mock's address
- * is a private link, so neither is sent.
+ * The page an event is filed under. Query strings hold draft settings, and the address of a
+ * mock or a draft room is a private link, so none of those are sent.
  */
 export function eventUrl(href: string): string {
   const { origin, pathname } = new URL(href);
-  return origin + pathname.replace(/^\/mock\/.*/, '/mock');
+  return origin + pathname.replace(/^\/(mock|room)\/.*/, '/$1');
 }
 
 /** The body Plausible's events API expects. */

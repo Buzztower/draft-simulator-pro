@@ -1,17 +1,11 @@
-import { createServerClient } from '@supabase/ssr';
-import { createClient } from '@supabase/supabase-js';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { emailedLink, hydrated, local, mailUrl, service, signIn } from './session';
 
 /**
  * Signed-in checks need a disposable local Supabase, seeded by scripts/pipeline, whose URL
- * and key the site was built with. See "Admin tests" in the README. The rest always runs.
+ * and key the site was built with. See "Tests with a database" in the README. The rest always runs.
  */
-const url = process.env.PUBLIC_SUPABASE_URL;
-const publishableKey = process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const secretKey = process.env.SUPABASE_SECRET_KEY;
-const mailUrl = process.env.E2E_MAIL_URL;
-const local = !!url && /127\.0\.0\.1|localhost/.test(url) && !!publishableKey && !!secretKey;
 
 const ENDPOINTS = [
   ['GET', 'draft-order'],
@@ -46,41 +40,9 @@ test('every admin endpoint answers 401 when signed out', async ({ request }) => 
   }
 });
 
-/** Clicks before the island loads are lost, which shows up when the machine is busy. */
-const hydrated = (page: Page) =>
-  page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
-
 test.describe('signed in', () => {
   test.skip(!local, 'needs a local Supabase');
   test.describe.configure({ mode: 'serial' });
-
-  const service = () => createClient(url!, secretKey!, { auth: { persistSession: false } });
-
-  /** Makes a fresh account and puts its session cookies in the browser. */
-  async function signIn(page: Page, baseURL: string, isAdmin: boolean) {
-    const email = `e2e-${crypto.randomUUID()}@example.com`;
-    const password = crypto.randomUUID();
-    const { data, error } = await service().auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-    });
-    if (error) throw error;
-    if (isAdmin) {
-      const update = service().from('user_profiles').update({ is_admin: true });
-      const { error: failed } = await update.eq('id', data.user.id);
-      if (failed) throw failed;
-    }
-    const cookies: { name: string; value: string }[] = [];
-    const client = createServerClient(url!, publishableKey!, {
-      cookies: { getAll: () => [], setAll: (all) => void cookies.push(...all) },
-    });
-    const signedIn = await client.auth.signInWithPassword({ email, password });
-    if (signedIn.error) throw signedIn.error;
-    await page
-      .context()
-      .addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
-  }
 
   function watchConsole(page: Page) {
     const problems: string[] = [];
@@ -92,7 +54,7 @@ test.describe('signed in', () => {
   }
 
   test('a normal account gets 403 everywhere', async ({ page, baseURL }) => {
-    await signIn(page, baseURL!, false);
+    await signIn(page.context(), baseURL!, false);
     for (const path of PAGES) expect((await page.goto(path))?.status()).toBe(403);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Admins only');
     for (const [method, path] of ENDPOINTS) {
@@ -102,7 +64,7 @@ test.describe('signed in', () => {
   });
 
   test('pages look right and pass accessibility checks', async ({ page, baseURL }, testInfo) => {
-    await signIn(page, baseURL!, true);
+    await signIn(page.context(), baseURL!, true);
     const problems = watchConsole(page);
     for (const [path, name] of [
       ['/admin', 'admin-order'],
@@ -126,17 +88,14 @@ test.describe('signed in', () => {
   test.describe('changes', () => {
     test.skip(({ isMobile }) => isMobile, 'one browser is enough to change shared data');
 
-    test('the emailed link signs in', async ({ page, request }) => {
+    test('the emailed link signs in', async ({ page }) => {
       test.skip(!mailUrl, 'needs the local mail catcher');
       const email = `link-${crypto.randomUUID()}@example.com`;
       await page.goto('/admin');
       await page.getByLabel('Email').fill(email);
       await page.getByRole('button', { name: 'Email me a link' }).click();
       await expect(page.getByRole('status')).toContainText('Check your email');
-      const search = await request.get(`${mailUrl}/api/v1/search?query=to:${email}`);
-      const [{ ID }] = (await search.json()).messages;
-      const mail = await (await request.get(`${mailUrl}/api/v1/message/${ID}`)).json();
-      await page.goto(/https?:\/\/\S+verify\S+/.exec(mail.Text)![0].replace(/[)\]]$/, ''));
+      await page.goto(await emailedLink(page, email));
       await expect(page).toHaveURL('/admin');
       await expect(page.getByText(`You are signed in as ${email}`)).toBeVisible();
       await page.getByRole('button', { name: 'Sign out' }).click();
@@ -144,7 +103,7 @@ test.describe('signed in', () => {
     });
 
     test('a trade changes the draft order', async ({ page, baseURL }) => {
-      await signIn(page, baseURL!, true);
+      await signIn(page.context(), baseURL!, true);
       await page.goto('/admin');
       await hydrated(page);
       await page.getByRole('button', { name: 'Round 2' }).click();
@@ -172,7 +131,7 @@ test.describe('signed in', () => {
     });
 
     test('a compensatory pick joins the end of its round', async ({ page, baseURL }) => {
-      await signIn(page, baseURL!, true);
+      await signIn(page.context(), baseURL!, true);
       await page.goto('/admin');
       await hydrated(page);
       await page.getByRole('button', { name: 'Round 4', exact: true }).click();
@@ -190,7 +149,7 @@ test.describe('signed in', () => {
     });
 
     test('cap space and needs are kept', async ({ page, baseURL }) => {
-      await signIn(page, baseURL!, true);
+      await signIn(page.context(), baseURL!, true);
       await page.goto('/admin/teams');
       await hydrated(page);
       const row = page.getByRole('listitem').filter({ hasText: 'Detroit Lions' });
@@ -215,7 +174,7 @@ test.describe('signed in', () => {
     });
 
     test('the board can be imported, searched, reordered and edited', async ({ page, baseURL }) => {
-      await signIn(page, baseURL!, true);
+      await signIn(page.context(), baseURL!, true);
       await page.goto('/admin/board');
       await hydrated(page);
       await page.getByRole('button', { name: 'Import CSV' }).click();

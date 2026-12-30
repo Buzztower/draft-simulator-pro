@@ -1,0 +1,154 @@
+---
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getVisitor } from '@/lib/auth/session';
+import { valueDelta } from '@/lib/draft/display';
+import { openBoard, openRoom } from '@/lib/rooms/load';
+import { roomStandings, type Standing } from '@/lib/rooms/report';
+
+const code = (Astro.params.code ?? '').toUpperCase();
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const visitor = await getVisitor(Astro, Astro.response.headers);
+const room = await openRoom(visitor, code);
+// Not in the room, or no draft yet: the room page knows what to say.
+if (!visitor || !room || room.status === 'lobby') return Astro.redirect(`/room/${code}`, 302);
+
+const showReal = Astro.url.searchParams.get('view') === 'real';
+const standings = roomStandings(room, await openBoard(visitor, room.id));
+const tradeCount = ({ member, report }: Pick<Standing, 'member' | 'report'>) =>
+  report.trades.filter((trade) =>
+    member.teams.some((team) => team === trade.userTeam || team === trade.cpuTeam),
+  ).length;
+const done = room.status === 'completed';
+const base = `/room/${code}/leaderboard`;
+const tabs = [
+  { href: base, label: 'Draft grades', current: !showReal },
+  { href: `${base}?view=real`, label: 'Bragging rights', current: showReal },
+];
+---
+
+<BaseLayout
+  title={`${room.name} results | DraftSimulatorPro`}
+  description="How everyone in this draft room did."
+  noindex
+>
+  <div class="py-8 sm:py-12">
+    <h1 class="font-display text-5xl leading-[0.95] font-bold text-balance break-words sm:text-display">
+      {room.name}
+    </h1>
+    <p class="text-secondary mt-3">
+      {room.rounds === 1 ? '1 round' : `${room.rounds} rounds`},
+      {done ? 'finished' : `still drafting, ${room.picks.length} picks in`}
+    </p>
+    <nav aria-label="Results" class="border-border mt-8 border-b">
+      <ul class="flex">
+        {tabs.map((tab) => (
+          <li>
+            <a
+              href={tab.href}
+              aria-current={tab.current ? 'page' : undefined}
+              class="text-secondary hover:text-primary aria-[current=page]:border-emerald aria-[current=page]:text-primary inline-flex min-h-12 items-center border-b-2 border-transparent px-4 font-semibold transition-colors"
+            >
+              {tab.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    {showReal ? (
+      <section class="max-w-prose py-10">
+        <h2 class="font-display text-title font-semibold">Unlocks on draft night</h2>
+        <p class="text-secondary mt-3">
+          The 2027 draft starts April 29. Once the real picks are in, this page scores everyone's
+          calls against them and settles who knew best.
+        </p>
+      </section>
+    ) : (
+      <ol>
+        {standings.map(({ place, member, report }) => (
+          <li class="border-border border-b py-5">
+            <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[4rem_minmax(0,1fr)_auto]">
+              <p class="font-display text-5xl leading-none font-bold sm:text-7xl">
+                <span class="sr-only">Place </span>
+                {place ?? '-'}
+              </p>
+              <div class="min-w-0">
+                <h2 class="font-display truncate text-3xl leading-tight font-semibold">
+                  {member.name}
+                  {member.userId === visitor.id && (
+                    <span class="text-secondary text-xl"> (you)</span>
+                  )}
+                </h2>
+                <p class="mt-1.5 flex flex-wrap items-center gap-2">
+                  {member.teams.slice(0, 6).map((team) => (
+                    <TeamBadge code={team} />
+                  ))}
+                  {member.teams.length > 6 && (
+                    <span class="text-label text-secondary">
+                      and {member.teams.length - 6} more
+                    </span>
+                  )}
+                </p>
+              </div>
+              {report.overall ? (
+                <div class="flex items-center gap-4">
+                  <span class="text-data hidden font-mono tabular-nums sm:block">
+                    {report.overall.score.toFixed(1)}
+                  </span>
+                  <GradeBadge grade={report.overall.letter} size="lg" />
+                </div>
+              ) : (
+                <p class="text-label text-secondary">No picks</p>
+              )}
+            </div>
+            <details class="mt-3 sm:ml-20">
+              <summary class="text-label text-secondary hover:text-primary flex min-h-11 cursor-pointer items-center font-medium transition-colors">
+                {member.name}'s picks and trades
+              </summary>
+              <ol class="border-border border-t">
+                {report.picks
+                  .filter((pick) => pick.grade)
+                  .map((pick) => (
+                    <li class="border-border text-label flex min-h-11 items-center gap-3 border-b">
+                      <span class="font-display w-8 text-right text-xl font-bold">
+                        {pick.overall}
+                      </span>
+                      <PositionPill position={pick.position} />
+                      <span class="min-w-0 flex-1 truncate font-medium">{pick.name}</span>
+                      <span class="text-data text-secondary hidden font-mono sm:inline">
+                        {valueDelta(pick.overall, pick.rank).label}
+                      </span>
+                      <span class="w-8 text-right font-semibold">{pick.grade?.letter}</span>
+                    </li>
+                  ))}
+              </ol>
+              <p class="text-label text-secondary mt-3">
+                Trades made: {tradeCount({ member, report })}. Grades weigh board value, team need,
+                position and trades.
+              </p>
+            </details>
+          </li>
+        ))}
+      </ol>
+    )}
+    <div class="mt-10 flex flex-wrap gap-2">
+      {!done && (
+        <a
+          href={`/room/${code}`}
+          class="bg-emerald text-canvas hover:bg-primary inline-flex min-h-11 items-center rounded-sm px-4 font-semibold transition-colors"
+        >
+          Back to the draft
+        </a>
+      )}
+      <a
+        href="/rooms/new"
+        class="bg-elevated border-border-strong hover:bg-hover inline-flex min-h-11 items-center rounded-sm border px-4 font-semibold transition-colors"
+      >
+        Open another room
+      </a>
+    </div>
+  </div>
+</BaseLayout>

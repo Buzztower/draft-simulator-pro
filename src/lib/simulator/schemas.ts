@@ -5,7 +5,7 @@ import { TEAMS } from '@/lib/draft/teams';
 import { FUTURE_ROUNDS, FUTURE_YEARS, MAX_ASSETS_PER_SIDE } from '@/lib/engine/mockDraft';
 import { CHAOS_LEVELS, SPEEDS, type MockSettings } from './types';
 
-const teamCode = z.enum(TEAMS.map((team) => team.code));
+export const teamCode = z.enum(TEAMS.map((team) => team.code));
 const round = z.int().min(1).max(7);
 
 export const settingsSchema = z.strictObject({
@@ -57,7 +57,8 @@ const asset = z.discriminatedUnion('kind', [
     originalTeam: teamCode,
   }),
 ]);
-const side = z.array(asset).min(1).max(MAX_ASSETS_PER_SIDE);
+/** One side of a trade. */
+export const tradeSide = z.array(asset).min(1).max(MAX_ASSETS_PER_SIDE);
 
 /** A finished draft as the browser sends it. The server works out the grade itself. */
 export const saveMockSchema = z.strictObject({
@@ -79,8 +80,8 @@ export const saveMockSchema = z.strictObject({
         atPick: z.int().min(1).max(300),
         userTeam: teamCode,
         cpuTeam: teamCode,
-        userSends: side,
-        cpuSends: side,
+        userSends: tradeSide,
+        cpuSends: tradeSide,
       }),
     )
     .max(100),

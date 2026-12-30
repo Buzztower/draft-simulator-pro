@@ -1,0 +1,177 @@
+---
+import AccountPanel from '@/components/account/AccountPanel.astro';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { unwrap } from '@/lib/admin/errors';
+import { accountsConfigured, getVisitor } from '@/lib/auth/session';
+import type { Grade } from '@/lib/draft/display';
+import type { TeamCode } from '@/lib/draft/teams';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const visitor = await getVisitor(Astro, Astro.response.headers);
+
+interface MockRow {
+  slug: string;
+  user_teams: TeamCode[];
+  rounds: number;
+  grade_letter: Grade | null;
+  created_at: string;
+}
+interface RoomRow {
+  claimed_teams: TeamCode[];
+  rooms: {
+    code: string;
+    name: string;
+    status: 'lobby' | 'active' | 'paused' | 'completed';
+    mode: string;
+    current_pick_overall: number;
+    created_at: string;
+  };
+}
+const LIMIT = 50;
+const [mocks, rooms] = visitor
+  ? await Promise.all([
+      visitor.supabase
+        .from('mocks')
+        .select('slug, user_teams, rounds, grade_letter, created_at')
+        .eq('user_id', visitor.id)
+        .order('created_at', { ascending: false })
+        .limit(LIMIT)
+        .then((result) => unwrap(result) as MockRow[]),
+      visitor.supabase
+        .from('room_members')
+        .select('claimed_teams, rooms(code, name, status, mode, current_pick_overall, created_at)')
+        .eq('user_id', visitor.id)
+        .order('joined_at', { ascending: false })
+        .limit(LIMIT)
+        .then((result) => unwrap(result) as unknown as RoomRow[]),
+    ])
+  : [[], []];
+// Drafts still going come first.
+const sorted = [
+  ...rooms.filter((row) => row.rooms.status !== 'completed'),
+  ...rooms.filter((row) => row.rooms.status === 'completed'),
+];
+const status = ({ rooms: room }: RoomRow) =>
+  ({
+    lobby: 'Not started',
+    active: `Pick ${room.current_pick_overall} on the clock`,
+    paused: `Paused at pick ${room.current_pick_overall}`,
+    completed: 'Finished',
+  })[room.status];
+// The Worker does not know the visitor's time zone, and a day is close enough here.
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const row =
+  'border-border hover:bg-surface flex min-h-18 items-center gap-4 border-b py-3 transition-colors';
+---
+
+<BaseLayout
+  title="My mocks | DraftSimulatorPro"
+  description="Your saved mock drafts and draft rooms."
+  noindex
+>
+  <div class="py-8 sm:py-12">
+    <h1 class="font-display text-title font-bold">My mocks</h1>
+    <div class="mt-8 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="grid min-w-0 content-start gap-12">
+        <section aria-labelledby="rooms-heading">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="rooms-heading" class="font-display text-heading font-semibold">
+              Draft rooms
+            </h2>
+            <a
+              href="/rooms/new"
+              class="text-cyan text-label inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+            >
+              Open a room
+            </a>
+          </div>
+          {sorted.length === 0 ? (
+            <p class="text-secondary border-border mt-2 border-t pt-4">
+              Rooms you open or join show up here.
+            </p>
+          ) : (
+            <ul class="border-border mt-2 border-t">
+              {sorted.map((entry) => (
+                <li>
+                  <a href={`/room/${entry.rooms.code}`} class={row}>
+                    <span class="min-w-0 flex-1">
+                      <span class="font-display block truncate text-2xl leading-tight font-semibold">
+                        {entry.rooms.name}
+                      </span>
+                      <span class="text-label text-secondary">
+                        {status(entry)}, {entry.rooms.mode} draft
+                      </span>
+                    </span>
+                    <span class="flex shrink-0 gap-1.5">
+                      {entry.claimed_teams.slice(0, 2).map((team) => (
+                        <TeamBadge code={team} />
+                      ))}
+                      {entry.claimed_teams.length > 2 && (
+                        <span class="text-label text-secondary self-center">
+                          +{entry.claimed_teams.length - 2}
+                        </span>
+                      )}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="mocks-heading">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="mocks-heading" class="font-display text-heading font-semibold">
+              Solo mocks
+            </h2>
+            <a
+              href="/simulator"
+              class="text-cyan text-label inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+            >
+              Start a mock
+            </a>
+          </div>
+          {mocks.length === 0 ? (
+            <p class="text-secondary border-border mt-2 border-t pt-4">
+              Mocks you finish show up here.
+            </p>
+          ) : (
+            <ul class="border-border mt-2 border-t">
+              {mocks.map((mock) => (
+                <li>
+                  <a href={`/mock/${mock.slug}`} class={row}>
+                    <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                      {mock.user_teams.slice(0, 4).map((team) => (
+                        <TeamBadge code={team} />
+                      ))}
+                      {mock.user_teams.length > 4 && (
+                        <span class="text-label text-secondary">+{mock.user_teams.length - 4}</span>
+                      )}
+                      <span class="text-label text-secondary">
+                        {mock.rounds === 1 ? '1 round' : `${mock.rounds} rounds`},
+                        {day.format(new Date(mock.created_at))}
+                      </span>
+                    </span>
+                    {mock.grade_letter && (
+                      <span class="font-display text-3xl font-bold">
+                        <span class="sr-only">Grade </span>
+                        {mock.grade_letter}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {accountsConfigured ? (
+        <AccountPanel visitor={visitor} next="/my-mocks" />
+      ) : (
+        <p class="text-label text-secondary">Accounts are not set up on this site yet.</p>
+      )}
+    </div>
+  </div>
+</BaseLayout>

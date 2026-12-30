@@ -34,6 +34,12 @@ export default defineConfig({
         access: 'public',
         optional: true,
       }),
+      // Shows the Google button. Turn it on after setting up Google in Supabase Auth.
+      PUBLIC_GOOGLE_SIGN_IN: envField.boolean({
+        context: 'client',
+        access: 'public',
+        default: false,
+      }),
       // The site's name in Plausible. Without it no analytics are sent.
       PUBLIC_PLAUSIBLE_DOMAIN: envField.string({
         context: 'client',

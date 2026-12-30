@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 
 export const DRAFT_VIEWS = ['Board', 'Prospects', 'My Picks', 'Trades'] as const;
-export type DraftView = (typeof DRAFT_VIEWS)[number];
+type MainView = (typeof DRAFT_VIEWS)[number];
+/** Room is only there when people draft together. */
+export type DraftView = MainView | 'Room';
 
 export interface DraftBoardShellProps {
   /** Contents of the On the Clock bar: top of the room on desktop, pinned to the bottom on mobile. */
   clockBar: ReactNode;
   /** Fills the bar when the user is up: green, then amber and red as time runs out. */
   clockTone?: 'emerald' | 'amber' | 'red';
-  panels: Record<DraftView, ReactNode>;
+  panels: Record<MainView, ReactNode> & { Room?: ReactNode };
   /** The panel shown when there is only room for one. */
   view: DraftView;
   onViewChange: (view: DraftView) => void;
@@ -16,6 +18,8 @@ export interface DraftBoardShellProps {
   selfScrolling?: readonly DraftView[];
   /** Floats over the panels, for something that needs an answer. */
   overlay?: ReactNode;
+  /** A line across the top, for something that went wrong. */
+  notice?: ReactNode;
 }
 
 const barTones = {
@@ -26,6 +30,7 @@ const barTones = {
 
 const placement: Record<DraftView, string> = {
   Board: '@4xl:col-start-1 @4xl:row-span-2 @4xl:border-r',
+  Room: '@4xl:col-start-1 @4xl:row-start-2 @4xl:border-t @4xl:border-r',
   Prospects: '@4xl:col-start-2 @4xl:row-span-2 @4xl:border-r',
   'My Picks': '@4xl:col-start-3 @4xl:row-start-1 @4xl:border-b',
   Trades: '@4xl:col-start-3 @4xl:row-start-2',
@@ -43,7 +48,14 @@ export function DraftBoardShell({
   onViewChange,
   selfScrolling = [],
   overlay,
+  notice,
 }: DraftBoardShellProps) {
+  const views: DraftView[] = panels.Room ? [...DRAFT_VIEWS, 'Room'] : [...DRAFT_VIEWS];
+  /** The room's panel sits under the board, which gives up the second row for it. */
+  const place = (name: DraftView) =>
+    name === 'Board' && panels.Room
+      ? '@4xl:col-start-1 @4xl:row-start-1 @4xl:border-r'
+      : placement[name];
   return (
     <div className="@container h-full bg-canvas">
       <div className="flex h-full flex-col">
@@ -54,8 +66,8 @@ export function DraftBoardShell({
           {clockBar}
         </section>
         <nav aria-label="Draft room views" className="border-b border-border @4xl:hidden">
-          <ul className="grid grid-cols-4">
-            {DRAFT_VIEWS.map((name) => (
+          <ul className="grid auto-cols-fr grid-flow-col">
+            {views.map((name) => (
               <li key={name}>
                 <button
                   type="button"
@@ -69,13 +81,16 @@ export function DraftBoardShell({
             ))}
           </ul>
         </nav>
-        <div className="relative min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
-          {DRAFT_VIEWS.map((name) => (
+        {notice}
+        <div
+          className={`relative min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] ${panels.Room ? '@4xl:grid-rows-2' : '@4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]'}`}
+        >
+          {views.map((name) => (
             <section
               key={name}
               aria-label={name}
               tabIndex={selfScrolling.includes(name) ? undefined : 0}
-              className={`relative h-full min-h-0 border-border p-4 -outline-offset-2! ${placement[name]} ${
+              className={`relative h-full min-h-0 border-border p-4 -outline-offset-2! ${place(name)} ${
                 selfScrolling.includes(name)
                   ? `flex-col overflow-hidden @4xl:flex ${name === view ? 'flex' : 'hidden'}`
                   : `overflow-y-auto @4xl:block ${name === view ? '' : 'hidden'}`

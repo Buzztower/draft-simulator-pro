@@ -169,22 +169,14 @@ export function teamAssets(state: DraftState, team: TeamCode): DraftAsset[] {
   return [...current, ...future.filter((asset) => ownerOf(state, asset) === team)];
 }
 
-/** Moves the picks. Only checks legality: whether the other team agrees is cpuTrade's job. */
-export function applyTrade(
-  config: DraftConfig,
-  state: DraftState,
-  proposal: TradeProposal,
-): DraftState {
-  const slot = currentSlot(state);
-  if (!slot) throw new IllegalMove('The draft is over');
-  const { userTeam, cpuTeam, userSends, cpuSends } = proposal;
-  if (!isUserTeam(config, userTeam) || isUserTeam(config, cpuTeam)) {
-    throw new IllegalMove('Trades are between one of your teams and a CPU team');
-  }
-  const sides = [
-    { from: userTeam, to: cpuTeam, assets: userSends },
-    { from: cpuTeam, to: userTeam, assets: cpuSends },
-  ];
+export interface TradeSide {
+  from: TeamCode;
+  to: TeamCode;
+  assets: readonly DraftAsset[];
+}
+
+/** Moves the picks and nothing else. Throws unless each side owns all of what it sends. */
+export function movePicks(state: DraftState, sides: readonly TradeSide[]): DraftState {
   const moves = new Map<string, TeamCode>();
   for (const { from, to, assets } of sides) {
     if (assets.length === 0 || assets.length > MAX_ASSETS_PER_SIDE) {
@@ -203,6 +195,27 @@ export function applyTrade(
     ...state,
     slots: state.slots.map((s) => ({ ...s, team: moves.get(`pick-${s.overall}`) ?? s.team })),
     futureOwners,
+  };
+}
+
+/** Only checks legality: whether the other team agrees is cpuTrade's job. */
+export function applyTrade(
+  config: DraftConfig,
+  state: DraftState,
+  proposal: TradeProposal,
+): DraftState {
+  const slot = currentSlot(state);
+  if (!slot) throw new IllegalMove('The draft is over');
+  const { userTeam, cpuTeam, userSends, cpuSends } = proposal;
+  if (!isUserTeam(config, userTeam) || isUserTeam(config, cpuTeam)) {
+    throw new IllegalMove('Trades are between one of your teams and a CPU team');
+  }
+  const next = movePicks(state, [
+    { from: userTeam, to: cpuTeam, assets: userSends },
+    { from: cpuTeam, to: userTeam, assets: cpuSends },
+  ]);
+  return {
+    ...next,
     trades: [...state.trades, { userTeam, cpuTeam, userSends, cpuSends, atPick: slot.overall }],
   };
 }

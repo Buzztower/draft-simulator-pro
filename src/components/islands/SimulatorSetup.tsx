@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ChaosSlider } from '@/components/ui/ChaosSlider';
+import { Choices } from '@/components/ui/Choices';
 import { Field, Input } from '@/components/ui/Field';
 import { PositionPill } from '@/components/ui/PositionPill';
 import { TeamBadge } from '@/components/ui/TeamBadge';
@@ -6,57 +8,15 @@ import { TeamTile, teamTileClass } from '@/components/ui/TeamTile';
 import { DEFAULT_NEED, NEED_LABELS, NEED_POSITIONS } from '@/lib/draft/needs';
 import { getTeam, TEAMS, type TeamCode } from '@/lib/draft/teams';
 import { settingsQuery } from '@/lib/simulator/settings';
-import {
-  CHAOS_LEVELS,
-  SPEEDS,
-  type MockSettings,
-  type SimTeam,
-  type Speed,
-} from '@/lib/simulator/types';
+import { SPEEDS, type MockSettings, type SimTeam, type Speed } from '@/lib/simulator/types';
 
 const DIVISIONS = [...new Set(TEAMS.map((team) => `${team.conference} ${team.division}`))];
-const CHAOS_COPY = {
-  realistic: { label: 'Realistic', help: 'Teams stick close to the board and their needs.' },
-  balanced: { label: 'Balanced', help: 'A few surprises every round.' },
-  wild: { label: 'Wild', help: 'Big reaches, long slides and plenty of trade calls.' },
-};
 const SPEED_LABELS: Record<Speed, string> = {
   slow: 'Slow',
   normal: 'Normal',
   fast: 'Fast',
   instant: 'Instant',
 };
-
-function Choices<T extends string | number>(props: {
-  legend: string;
-  name: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-label font-medium text-secondary">{props.legend}</legend>
-      <div className="flex">
-        {props.options.map(({ value, label }) => (
-          <label
-            key={value}
-            className="-ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-border-strong text-label font-semibold transition-colors first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-hover has-checked:z-1 has-checked:border-primary has-checked:bg-primary has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cyan"
-          >
-            <input
-              type="radio"
-              name={props.name}
-              className="sr-only"
-              checked={value === props.value}
-              onChange={() => props.onChange(value)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 export interface SimulatorSetupProps {
   teams: SimTeam[];
@@ -154,26 +114,7 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
             value={speed}
             onChange={setSpeed}
           />
-          <div>
-            <label htmlFor="chaos" className="flex justify-between text-label font-medium">
-              <span className="text-secondary">Chaos</span>
-              <span aria-hidden="true">{CHAOS_COPY[chaos].label}</span>
-            </label>
-            <input
-              id="chaos"
-              type="range"
-              min={0}
-              max={CHAOS_LEVELS.length - 1}
-              value={CHAOS_LEVELS.indexOf(chaos)}
-              aria-valuetext={CHAOS_COPY[chaos].label}
-              aria-describedby="chaos-help"
-              onChange={(event) => setChaos(CHAOS_LEVELS[Number(event.target.value)]!)}
-              className="h-11 w-full cursor-pointer accent-cyan"
-            />
-            <p id="chaos-help" className="text-label text-secondary">
-              {CHAOS_COPY[chaos].help}
-            </p>
-          </div>
+          <ChaosSlider value={chaos} onChange={setChaos} />
 
           {selected.length > 0 && (
             <div className="lg:col-span-3">
