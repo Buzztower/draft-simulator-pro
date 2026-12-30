@@ -1,0 +1,43 @@
+import cloudflare from '@astrojs/cloudflare';
+import react from '@astrojs/react';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig, envField } from 'astro/config';
+
+export default defineConfig({
+  site: 'https://draftsimulatorpro.com',
+  output: 'server',
+  // Auth state lives in Supabase cookies, so no KV-backed Astro session store is needed.
+  session: false,
+  adapter: cloudflare({ imageService: 'passthrough' }),
+  integrations: [react()],
+  vite: { plugins: [tailwindcss()] },
+  env: {
+    schema: {
+      // Public values are inlined at build time. All are optional so the app
+      // builds and reports "not configured" before a Supabase project exists.
+      PUBLIC_SITE_URL: envField.string({
+        context: 'client',
+        access: 'public',
+        url: true,
+        default: 'https://draftsimulatorpro.com',
+      }),
+      PUBLIC_SUPABASE_URL: envField.string({
+        context: 'client',
+        access: 'public',
+        url: true,
+        optional: true,
+      }),
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
+      // Bypasses RLS. Read at runtime from Worker secrets, never bundled.
+      SUPABASE_SECRET_KEY: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+    },
+  },
+});

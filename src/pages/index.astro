@@ -1,0 +1,43 @@
+---
+import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
+import StatusRow from '@/components/ui/StatusRow.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getHealthReport } from '@/lib/health';
+
+const { checks } = await getHealthReport({
+  supabaseUrl: PUBLIC_SUPABASE_URL,
+  publishableKey: PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+});
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const database = {
+  ok: { value: `Connected in ${checks.supabase.latencyMs} ms`, tone: 'good' },
+  not_configured: { value: 'Not configured', tone: 'warn' },
+  error: { value: checks.supabase.detail ?? 'Error', tone: 'bad' },
+} as const;
+---
+
+<BaseLayout
+  title="DraftSimulatorPro: NFL mock draft simulator"
+  description="Run your team's draft, trade picks, and see how your board holds up. In development for the 2027 NFL Draft."
+  noindex
+>
+  <section class="py-14 sm:py-24">
+    <h1 class="font-display max-w-3xl text-5xl leading-none font-bold text-balance sm:text-7xl">
+      Run the draft from your side of the table.
+    </h1>
+    <p class="text-secondary mt-6 max-w-xl text-lg">
+      Pick for your team, trade up or down, and get graded on every call. We are building it now for
+      the 2027 NFL Draft, April 29 to May 1.
+    </p>
+  </section>
+  <section class="max-w-xl pb-16" aria-labelledby="status-heading">
+    <h2 id="status-heading" class="text-lg font-semibold">
+      System status
+    </h2>
+    <dl class="border-border mt-3 border-t">
+      <StatusRow label="Web app" value="Online" tone="good" />
+      <StatusRow label="Database" {...database[checks.supabase.status]} />
+    </dl>
+  </section>
+</BaseLayout>

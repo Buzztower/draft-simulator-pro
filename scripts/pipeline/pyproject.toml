@@ -1,0 +1,9 @@
+[project]
+name = "draftsim-pipeline"
+version = "0.0.1"
+description = "nflverse and CollegeFootballData ingestion for DraftSimulatorPro"
+requires-python = ">=3.12,<3.13"
+dependencies = ["httpx>=0.28", "nflreadpy>=0.1", "polars>=1.30"]
+
+[tool.uv]
+package = false
