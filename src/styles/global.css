@@ -1,14 +1,32 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* data-preview lets /style-guide pin a component in its hover state. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-preview='hover'] {
+    @slot;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;
     background-color: var(--color-canvas);
     color: var(--color-primary);
+    scroll-padding-top: 1.5rem;
   }
 
-  :focus-visible {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible,
+  [data-preview='focus'] {
     outline: 2px solid var(--color-cyan);
     outline-offset: 2px;
   }
@@ -16,9 +34,36 @@
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
+    *::after,
+    ::backdrop {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Opposite corners cut, like a stamped tag. */
+@utility chamfer {
+  clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
+}
+
+/* Yard-line ticks: a short mark every tenth of the width. */
+@utility yard-ticks {
+  background-image: linear-gradient(to right, var(--color-border-strong) 1px, transparent 1px);
+  background-size: 10% 100%;
+}
+
+/* Native popover placed under its trigger. Browsers without anchor positioning center it. */
+@utility anchored-popover {
+  @supports (position-area: block-end) {
+    inset: auto;
+    margin: 0.5rem 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline;
   }
 }

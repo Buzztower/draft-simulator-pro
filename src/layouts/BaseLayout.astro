@@ -1,18 +1,24 @@
 ---
+import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
 import '@fontsource/dm-sans/latin-600.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@/styles/global.css';
 import { PUBLIC_SITE_URL } from 'astro:env/client';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import SiteHeader from '@/components/layout/SiteHeader.astro';
 
 interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  /** Edge to edge, with the header and page filling exactly one screen. For app screens such as the draft room. */
+  fullWidth?: boolean;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, fullWidth = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, PUBLIC_SITE_URL).href;
 ---
 
@@ -29,21 +35,21 @@ const canonical = new URL(Astro.url.pathname, PUBLIC_SITE_URL).href;
     <title>{title}</title>
   </head>
   <body class="flex min-h-dvh flex-col font-sans antialiased">
-    <header class="border-border border-b">
-      <div class="mx-auto w-full max-w-5xl px-5 py-4 sm:px-8">
-        <a href="/" class="font-display inline-flex min-h-11 items-center text-2xl font-bold">
-          DraftSimulatorPro
-        </a>
-      </div>
-    </header>
-    <main class="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
-      <slot />
-    </main>
-    <footer class="border-border border-t">
-      <p class="text-secondary mx-auto w-full max-w-5xl px-5 py-6 text-sm sm:px-8">
-        DraftSimulatorPro is not affiliated with, endorsed by, or sponsored by the NFL, NCAA, or any
-        member club.
-      </p>
-    </footer>
+    <a
+      href="#main"
+      class="bg-elevated text-primary sr-only z-10 p-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+    >
+      Skip to content
+    </a>
+    <div class={fullWidth ? 'flex h-dvh min-h-144 flex-col' : 'flex flex-1 flex-col'}>
+      <SiteHeader />
+      <main
+        id="main"
+        class:list={['min-h-0 w-full flex-1', !fullWidth && 'mx-auto max-w-7xl px-5 sm:px-8']}
+      >
+        <slot />
+      </main>
+    </div>
+    <SiteFooter />
   </body>
 </html>
