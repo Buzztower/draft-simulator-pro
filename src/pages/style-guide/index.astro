@@ -159,7 +159,7 @@ const value = {
   <Section
     id="buttons"
     title="Buttons"
-    note="One green button per view, for the pick itself. Amber is only for trades."
+    note="One green button per view, for the main action. Amber is only for trades. On a green bar, the main button is dark."
   >
     <div class="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
       <Specimen label="Default">
@@ -245,7 +245,7 @@ const value = {
   <Section
     id="positions"
     title="Position pills"
-    note="Colored by unit, in softer hues than the accents so a position never looks like a warning."
+    note="Solid blocks, like the magnets on a draft board. Colored by unit, in softer hues than the accents."
   >
     <div class="flex flex-wrap gap-x-14 gap-y-8">
       {units.map(([unit, label]) => (

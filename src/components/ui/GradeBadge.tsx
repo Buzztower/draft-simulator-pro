@@ -9,9 +9,12 @@ export interface GradeBreakdownRow {
   weight: number;
 }
 
+type Size = 'md' | 'lg' | 'xl';
+
 type GradeBadgeProps = {
   grade: Grade;
-  size?: 'md' | 'lg';
+  /** xl is solid, for the one grade a page is about. */
+  size?: Size;
   preview?: 'hover' | 'focus';
 } & (
   | { breakdown?: undefined; id?: undefined }
@@ -19,14 +22,20 @@ type GradeBadgeProps = {
   | { breakdown: GradeBreakdownRow[]; id: string }
 );
 
-const sizes = { md: 'size-11 text-heading', lg: 'size-20 text-5xl' };
+const sizes = {
+  md: 'size-11 text-heading',
+  lg: 'size-20 text-5xl',
+  xl: 'size-28 text-7xl sm:size-44 sm:text-9xl',
+};
 
-function Stamp({ grade, size }: { grade: Grade; size: 'md' | 'lg' }) {
+function Stamp({ grade, size }: { grade: Grade; size: Size }) {
   const tone = gradeTone(grade);
   return (
     <span className={`grid place-items-center p-0.5 chamfer ${toneFill[tone]} ${sizes[size]}`}>
       <span
-        className={`grid size-full place-items-center bg-surface font-display leading-none font-bold transition-colors chamfer group-hover:bg-hover ${toneText[tone]}`}
+        className={`grid size-full place-items-center font-display leading-none font-bold transition-colors chamfer ${
+          size === 'xl' ? 'text-canvas' : `bg-surface group-hover:bg-hover ${toneText[tone]}`
+        }`}
       >
         {grade}
       </span>

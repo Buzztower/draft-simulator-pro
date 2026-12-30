@@ -1,39 +1,111 @@
 ---
-import {
-  PUBLIC_SITE_URL,
-  PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  PUBLIC_SUPABASE_URL,
-} from 'astro:env/client';
-import StatusRow from '@/components/ui/StatusRow.astro';
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { PickCard } from '@/components/ui/PickCard';
+import { TeamTile, teamTileClass } from '@/components/ui/TeamTile';
+import { TradeBalanceMeter } from '@/components/ui/TradeBalanceMeter';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SAMPLE_BREAKDOWN, SAMPLE_PICKS } from '@/lib/draft/sample';
+import { TEAMS } from '@/lib/draft/teams';
 import { webApplication } from '@/lib/seo';
-import { getHealthReport } from '@/lib/health';
 
-const { checks } = await getHealthReport({
-  supabaseUrl: PUBLIC_SUPABASE_URL,
-  publishableKey: PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-});
-Astro.response.headers.set('Cache-Control', 'no-store');
+export const prerender = true;
 
-const database = {
-  ok: { value: `Connected in ${checks.supabase.latencyMs} ms`, tone: 'good' },
-  not_configured: { value: 'Not configured', tone: 'warn' },
-  error: { value: checks.supabase.detail ?? 'Error', tone: 'bad' },
-} as const;
+const divisions = Map.groupBy(TEAMS, (team) => `${team.conference} ${team.division}`);
 ---
 
 <BaseLayout
   title="DraftSimulatorPro: NFL mock draft simulator"
-  description="Run your team's draft, trade picks, and see how your board holds up. In development for the 2027 NFL Draft."
+  description="Run your team's draft, trade picks, and get graded on every call. A free mock draft simulator for the 2027 NFL Draft."
   jsonLd={webApplication(PUBLIC_SITE_URL)}
 >
-  <section class="py-14 sm:py-24">
-    <h1 class="font-display max-w-3xl text-5xl leading-none font-bold text-balance sm:text-7xl">
-      Run the draft from your side of the table.
-    </h1>
-    <p class="text-secondary mt-6 max-w-xl text-lg">
-      Pick for your team, trade up or down, and get graded on every call. We are building it now for
-      the 2027 NFL Draft, April 29 to May 1.
+  <section class="py-10 sm:py-14" aria-labelledby="pick-team">
+    <div class="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <h1
+        id="pick-team"
+        class="font-display text-6xl leading-[0.9] font-bold text-balance sm:text-8xl"
+      >
+        Pick a team. You’re on the clock.
+      </h1>
+      <p class="text-secondary text-lg">
+        Draft all seven rounds of 2027, trade up or down, and get a grade on every call. No account
+        needed.
+      </p>
+    </div>
+    <div class="mt-8 grid gap-x-2 gap-y-5 sm:mt-12 sm:grid-cols-2 sm:gap-x-6 xl:grid-cols-8 xl:gap-x-2">
+      {[...divisions].map(([division, teams]) => (
+        <div role="group" aria-label={division}>
+          <h2 class="text-label text-secondary mb-2 font-medium">{division}</h2>
+          <ul class="grid grid-cols-4 gap-1.5 xl:grid-cols-1">
+            {teams.map((team) => (
+              <li>
+                <a
+                  href={`/simulator?teams=${team.code}`}
+                  class={teamTileClass}
+                  style={`border-left-color: ${team.accent}`}
+                >
+                  <TeamTile code={team.code} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-border border-t py-12 sm:py-16" aria-labelledby="how">
+    <h2 id="how" class="font-display text-title font-semibold">
+      How a draft goes
+    </h2>
+    <ol class="mt-8 grid gap-x-10 gap-y-12 lg:grid-cols-3">
+      <li class="flex flex-col gap-5">
+        <div>
+          <h3 class="font-display text-heading font-semibold">Make your picks</h3>
+          <p class="text-secondary mt-1">
+            The other 31 teams draft for need and value. You see how each pick compares with the
+            board.
+          </p>
+        </div>
+        <div class="grid gap-2">
+          <PickCard {...SAMPLE_PICKS[2]!} />
+          <PickCard {...SAMPLE_PICKS[5]!} onTheClock />
+        </div>
+      </li>
+      <li class="flex flex-col gap-5">
+        <div>
+          <h3 class="font-display text-heading font-semibold">Work the phones</h3>
+          <p class="text-secondary mt-1">
+            Offer picks or take a call. The meter shows who comes out ahead, using our own value
+            curve.
+          </p>
+        </div>
+        <div class="bg-surface border-border border p-4">
+          <TradeBalanceMeter youSend={640} youGet={718} />
+        </div>
+      </li>
+      <li class="flex flex-col gap-5">
+        <div>
+          <h3 class="font-display text-heading font-semibold">Get your grade</h3>
+          <p class="text-secondary mt-1">
+            Every class is scored on board value, team need, position and trades.
+          </p>
+        </div>
+        <div class="flex items-center gap-5">
+          <GradeBadge grade="A-" size="lg" />
+          <dl class="text-label grid flex-1 gap-1.5">
+            {SAMPLE_BREAKDOWN.map((row) => (
+              <div class="flex justify-between gap-4">
+                <dt class="text-secondary">{row.label}</dt>
+                <dd class="font-mono tabular-nums">{row.score}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </li>
+    </ol>
+    <p class="text-secondary text-label mt-10">
+      Players and numbers in these examples are made up.
     </p>
     <a
       href="/simulator"
@@ -41,14 +113,5 @@ const database = {
     >
       Start a mock draft
     </a>
-  </section>
-  <section class="max-w-xl pb-16" aria-labelledby="status-heading">
-    <h2 id="status-heading" class="text-lg font-semibold">
-      System status
-    </h2>
-    <dl class="border-border mt-3 border-t">
-      <StatusRow label="Web app" value="Online" tone="good" />
-      <StatusRow label="Database" {...database[checks.supabase.status]} />
-    </dl>
   </section>
 </BaseLayout>

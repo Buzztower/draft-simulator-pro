@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Field, Input } from '@/components/ui/Field';
 import { PositionPill } from '@/components/ui/PositionPill';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TeamTile, teamTileClass } from '@/components/ui/TeamTile';
 import { DEFAULT_NEED, NEED_LABELS, NEED_POSITIONS } from '@/lib/draft/needs';
 import { getTeam, TEAMS, type TeamCode } from '@/lib/draft/teams';
 import { settingsQuery } from '@/lib/simulator/settings';
@@ -40,7 +41,7 @@ function Choices<T extends string | number>(props: {
         {props.options.map(({ value, label }) => (
           <label
             key={value}
-            className="-ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-border-strong text-label font-semibold transition-colors first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-hover has-checked:z-1 has-checked:border-cyan has-checked:bg-elevated has-checked:text-cyan has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cyan"
+            className="-ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-border-strong text-label font-semibold transition-colors first:ml-0 first:rounded-l-sm last:rounded-r-sm hover:bg-hover has-checked:z-1 has-checked:border-primary has-checked:bg-primary has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cyan"
           >
             <input
               type="radio"
@@ -96,39 +97,34 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
         : null;
 
   return (
-    <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div>
       <section aria-labelledby="teams-heading">
         <h2 id="teams-heading" className="font-display text-heading font-semibold">
           Your teams
         </h2>
         <p className="mt-1 text-label text-secondary">
-          Choose one, or several to run them all yourself.
+          Choose one, or several to run them all yourself. Each shows its first pick.
         </p>
-        <div className="mt-5 grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <div className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-8 xl:gap-x-2">
           {DIVISIONS.map((division) => (
             <div key={division} role="group" aria-label={division}>
-              <h3 className="mb-2 text-label font-semibold">{division}</h3>
-              <ul className="border-t border-border">
+              <h3 className="mb-2 text-label font-medium text-secondary">{division}</h3>
+              <ul className="grid grid-cols-4 gap-1.5 xl:grid-cols-1">
                 {TEAMS.filter((t) => `${t.conference} ${t.division}` === division).map((team) => {
                   const first = picks[team.code]?.[0];
                   return (
-                    <li key={team.code} className="border-b border-border">
+                    <li key={team.code}>
                       <button
                         type="button"
                         aria-pressed={selected.includes(team.code)}
                         onClick={() => toggle(team.code)}
-                        className="group flex min-h-12 w-full items-center gap-3 px-2 text-left transition-colors hover:bg-elevated aria-pressed:bg-elevated"
+                        className={teamTileClass}
+                        style={{ borderLeftColor: team.accent }}
                       >
-                        <TeamBadge code={team.code} />
-                        <span className="min-w-0 flex-1 truncate font-medium group-aria-pressed:font-semibold">
-                          {team.city} {team.name}
-                        </span>
-                        <span className="text-label text-secondary group-aria-pressed:hidden">
-                          {first ? `Pick ${first.overall}` : 'No picks'}
-                        </span>
-                        <span className="hidden text-label font-semibold text-cyan group-aria-pressed:inline">
-                          Yours
-                        </span>
+                        <TeamTile
+                          code={team.code}
+                          note={first ? `Pick ${first.overall}` : 'None'}
+                        />
                       </button>
                     </li>
                   );
@@ -139,9 +135,11 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
         </div>
       </section>
 
-      <div className="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col lg:self-start">
-        <h2 className="font-display text-heading font-semibold">Draft settings</h2>
-        <div className="mt-4 grid gap-6 lg:-mx-1 lg:min-h-0 lg:overflow-y-auto lg:p-1">
+      <section aria-labelledby="settings-heading" className="mt-12 border-t border-border pt-10">
+        <h2 id="settings-heading" className="font-display text-heading font-semibold">
+          Draft settings
+        </h2>
+        <div className="mt-5 grid items-start gap-x-10 gap-y-6 lg:grid-cols-3">
           <Choices
             legend="Rounds"
             name="rounds"
@@ -178,7 +176,7 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
           </div>
 
           {selected.length > 0 && (
-            <div>
+            <div className="lg:col-span-3">
               <h3 className="text-label font-medium text-secondary">Needs and cap space</h3>
               <div className="mt-1.5 border-t border-border">
                 {selected.map((code) => {
@@ -196,7 +194,7 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
                           <path d="M2 4l4 4 4-4" />
                         </svg>
                       </summary>
-                      <div className="grid gap-1 px-1 pt-1 pb-4">
+                      <div className="grid gap-x-10 gap-y-1 px-1 pt-1 pb-6 sm:grid-cols-2 lg:grid-cols-3">
                         {NEED_POSITIONS.map((position) => {
                           const usual = team.needs[position] ?? DEFAULT_NEED;
                           const level = needs[code]?.[position] ?? usual;
@@ -240,7 +238,7 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
                             onChange={(event) => setCap({ ...cap, [code]: event.target.value })}
                           />
                         </Field>
-                        <p className="text-label text-secondary">
+                        <p className="text-label text-secondary sm:col-span-full">
                           Cap space is for reference. It does not change picks or grades.
                         </p>
                       </div>
@@ -251,30 +249,38 @@ export function SimulatorSetup({ teams, picks, initial }: SimulatorSetupProps) {
             </div>
           )}
           {withoutPicks.length > 0 && (
-            <p role="status" className="text-label text-amber">
+            <p role="status" className="text-label text-amber lg:col-span-3">
               {withoutPicks.join(', ')} {withoutPicks.length === 1 ? 'has' : 'have'} no picks in{' '}
               {rounds === 1 ? 'round 1' : `rounds 1 to ${rounds}`}.
             </p>
           )}
         </div>
-        <div className="sticky bottom-0 -mx-5 mt-6 border-t border-border-strong bg-canvas px-5 py-3 sm:mx-0 sm:px-0 lg:mt-3 lg:border-t-0">
-          {blocked ? (
-            <button
-              type="button"
-              disabled
-              className="min-h-12 w-full rounded-sm border border-border bg-surface px-6 font-semibold text-secondary"
-            >
-              {blocked}
-            </button>
-          ) : (
-            <a
-              href={href}
-              className="flex min-h-12 w-full items-center justify-center rounded-sm border border-emerald bg-emerald px-6 font-semibold text-canvas transition-colors hover:border-primary hover:bg-primary"
-            >
-              Start mock draft
-            </a>
-          )}
-        </div>
+      </section>
+
+      <div className="sticky bottom-0 -mx-5 mt-8 flex items-center gap-6 border-t border-border-strong bg-canvas px-5 py-3 sm:-mx-8 sm:px-8">
+        <p className="hidden min-w-0 flex-1 truncate font-display text-2xl font-semibold sm:block">
+          {selected.length === 0
+            ? ''
+            : selected.length > 3
+              ? `${selected.length} teams`
+              : selected.map((code) => getTeam(code).name).join(', ')}
+        </p>
+        {blocked ? (
+          <button
+            type="button"
+            disabled
+            className="min-h-12 w-full rounded-sm border border-border bg-surface px-6 font-semibold text-secondary sm:w-72"
+          >
+            {blocked}
+          </button>
+        ) : (
+          <a
+            href={href}
+            className="flex min-h-12 w-full items-center justify-center rounded-sm border border-emerald bg-emerald px-6 font-semibold text-canvas transition-colors hover:border-primary hover:bg-primary sm:w-72"
+          >
+            Start mock draft
+          </a>
+        )}
       </div>
     </div>
   );

@@ -1,16 +1,17 @@
 import { positionUnit, type Position } from '@/lib/draft/display';
 
 const units = {
-  offense: { style: 'text-offense border-offense/45', label: 'offense' },
-  defense: { style: 'text-defense border-defense/45', label: 'defense' },
-  special: { style: 'text-special border-special/45', label: 'special teams' },
+  offense: { style: 'bg-offense', label: 'offense' },
+  defense: { style: 'bg-defense', label: 'defense' },
+  special: { style: 'bg-special', label: 'special teams' },
 };
 
+/** A solid block, like the colored magnets on a real draft board, so a column scans by unit. */
 export function PositionPill({ position }: { position: Position }) {
   const unit = units[positionUnit(position)];
   return (
     <span
-      className={`inline-flex h-6 min-w-11 items-center justify-center rounded-full border px-2 font-mono text-data font-medium ${unit.style}`}
+      className={`inline-flex h-6 min-w-11 shrink-0 items-center justify-center rounded-xs px-1.5 font-mono text-data font-medium text-canvas ${unit.style}`}
     >
       {position}
       <span className="sr-only"> ({unit.label})</span>

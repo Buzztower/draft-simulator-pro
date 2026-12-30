@@ -13,8 +13,17 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-2 px-5 py-2 sm:px-8">
     <a
       href="/"
-      class="font-display inline-flex min-h-11 items-center text-xl sm:text-2xl font-bold"
+      class="font-display inline-flex min-h-11 items-center gap-2.5 text-xl font-bold sm:text-2xl"
     >
+      <svg class="text-emerald hidden size-6 sm:block" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M5 0h19v19l-5 5H0V5z"></path>
+        <path
+          fill="none"
+          stroke="var(--color-canvas)"
+          stroke-width="3"
+          d="M8 6.5h4a5.5 5.5 0 0 1 0 11H8z"
+        ></path>
+      </svg>
       DraftSimulatorPro
     </a>
     <nav aria-label="Main">

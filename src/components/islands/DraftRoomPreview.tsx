@@ -29,19 +29,23 @@ export function DraftRoomPreview({ initialView = 'Prospects' }: { initialView?: 
     <div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:gap-8">
       <div className="flex items-center justify-between gap-4 @4xl:flex-1 @4xl:gap-10">
         <div className="flex items-center gap-3">
-          <span className="font-display text-4xl leading-none font-bold">{userPick.overall}</span>
+          <span className="font-display text-5xl leading-none font-bold @4xl:text-7xl">
+            {userPick.overall}
+          </span>
           <div>
-            <TeamBadge code={SAMPLE_USER_TEAM} />
+            <span className="text-primary">
+              <TeamBadge code={SAMPLE_USER_TEAM} />
+            </span>
             <p
               aria-live="polite"
-              className={`mt-1 text-label font-semibold ${drafted ? 'text-secondary' : 'text-emerald'}`}
+              className={`mt-1 text-label font-semibold ${drafted ? 'text-secondary' : ''}`}
             >
               {drafted ? 'Pick is in' : 'Your pick'}
             </p>
           </div>
         </div>
         <div className="w-40 @4xl:w-auto @4xl:flex-1">
-          <ClockTimer seconds={84} total={120} paused={!!drafted} />
+          <ClockTimer seconds={84} total={120} paused={!!drafted} onAccent={!drafted} />
         </div>
       </div>
       <div className="flex gap-2 @4xl:ml-auto">
@@ -51,7 +55,7 @@ export function DraftRoomPreview({ initialView = 'Prospects' }: { initialView?: 
           </Button>
         ) : (
           <Button
-            variant="primary"
+            variant="onAccent"
             className="flex-1"
             onClick={() => {
               setDrafted(target);
@@ -73,6 +77,7 @@ export function DraftRoomPreview({ initialView = 'Prospects' }: { initialView?: 
       view={view}
       onViewChange={setView}
       clockBar={clockBar}
+      clockTone={drafted ? undefined : 'emerald'}
       panels={{
         Board: (
           <ol className="grid gap-2">
@@ -95,18 +100,20 @@ export function DraftRoomPreview({ initialView = 'Prospects' }: { initialView?: 
                   type="button"
                   aria-pressed={prospect === target}
                   onClick={() => setTarget(prospect)}
-                  className="grid min-h-14 w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-l-2 border-transparent px-3 text-left -outline-offset-2! transition-colors hover:bg-elevated aria-pressed:border-cyan aria-pressed:bg-elevated"
+                  className="grid min-h-14 w-full grid-cols-[2rem_auto_minmax(0,1fr)] items-center gap-3 border-l-2 border-transparent px-3 text-left -outline-offset-2! transition-colors hover:bg-elevated aria-pressed:border-cyan aria-pressed:bg-elevated"
                 >
                   <span className="text-right font-mono text-data text-secondary tabular-nums">
                     {prospect.boardRank}
                   </span>
-                  <span className="@4xl:flex @4xl:items-baseline @4xl:gap-4">
-                    <span className="block truncate font-semibold @4xl:w-44">{prospect.name}</span>
+                  <PositionPill position={prospect.position} />
+                  <span className="min-w-0 @4xl:flex @4xl:items-baseline @4xl:gap-3">
+                    <span className="block truncate font-display text-xl leading-tight font-semibold @4xl:w-52">
+                      {prospect.name}
+                    </span>
                     <span className="block truncate text-label text-secondary">
                       {prospect.school}
                     </span>
                   </span>
-                  <PositionPill position={prospect.position} />
                 </button>
               </li>
             ))}

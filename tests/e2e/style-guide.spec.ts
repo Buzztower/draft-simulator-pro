@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const pages = [
   { path: '/style-guide', name: 'style-guide', fullPage: true },
-  { path: '/style-guide/draft-room', name: 'draft-room', fullPage: false },
+  { path: '/style-guide/draft-room', name: 'room-preview', fullPage: false },
 ];
 
 /** Scrolls through the page so every client:visible island hydrates. */
