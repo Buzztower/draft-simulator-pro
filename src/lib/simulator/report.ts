@@ -56,12 +56,16 @@ export function buildReport(
   });
   const graded = config.userTeams.flatMap((team) => {
     const own = picks.filter((pick) => pick.team === team);
-    const trades = state.trades.filter((trade) => trade.userTeam === team);
+    // In a draft room the team can be on either end of a trade between two people.
+    const sides = state.trades.flatMap(({ userTeam, cpuTeam, userSends, cpuSends }) => [
+      ...(userTeam === team ? [{ sent: userSends, got: cpuSends }] : []),
+      ...(cpuTeam === team ? [{ sent: cpuSends, got: userSends }] : []),
+    ]);
     const grade = gradeMock({
       picks: own,
       needs: config.needs[team],
-      sent: trades.reduce((sum, trade) => sum + sideValue(trade.userSends), 0),
-      got: trades.reduce((sum, trade) => sum + sideValue(trade.cpuSends), 0),
+      sent: sides.reduce((sum, side) => sum + sideValue(side.sent), 0),
+      got: sides.reduce((sum, side) => sum + sideValue(side.got), 0),
     });
     if (!grade) return [];
     own.forEach((pick, index) => (pick.grade = grade.picks[index]));

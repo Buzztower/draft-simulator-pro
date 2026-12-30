@@ -1,0 +1,94 @@
+---
+import { JoinRoom } from '@/components/islands/rooms/JoinRoom';
+import { LiveDraftRoom } from '@/components/islands/rooms/LiveDraftRoom';
+import { RoomLobby } from '@/components/islands/rooms/RoomLobby';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getVisitor } from '@/lib/auth/session';
+import type { TeamCode } from '@/lib/draft/teams';
+import { openBoard, openRoom, readInvite, savedName } from '@/lib/rooms/load';
+import { timerLabel } from '@/lib/rooms/types';
+import { loadSimulatorData } from '@/lib/simulator/data';
+
+const typed = Astro.params.code ?? '';
+const code = typed.toUpperCase();
+if (code !== typed) return Astro.redirect(`/room/${code}`, 302);
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const visitor = await getVisitor(Astro, Astro.response.headers);
+const invite = /^[A-Z0-9]{6}$/.test(code) ? await readInvite(code) : null;
+const room = invite && (await openRoom(visitor, code));
+if (room?.status === 'completed') return Astro.redirect(`/room/${code}/leaderboard`, 302);
+if (!invite) Astro.response.status = 404;
+
+const drafting = visitor && room && room.status !== 'lobby' ? room : null;
+const board = drafting && (await openBoard(visitor!, drafting.id));
+const firstPicks: Partial<Record<TeamCode, number>> = {};
+if (room && !drafting) {
+  for (const { team, overall, round } of (await loadSimulatorData()).slots) {
+    if (round <= room.rounds) firstPicks[team] ??= overall;
+  }
+}
+const name = invite && !room ? await savedName(visitor) : '';
+const title = invite ? (room ? room.name : `Join ${invite.name}`) : 'Room not found';
+---
+
+<BaseLayout
+  title={`${title} | DraftSimulatorPro`}
+  description={
+    invite
+      ? `${invite.host ?? 'A friend'} invited you to a private 2027 NFL mock draft. Claim a team and draft together.`
+      : 'We could not find that draft room.'
+  }
+  noindex
+  fullWidth={!!drafting}
+>
+  {drafting && board && visitor ? (
+    <Fragment>
+      <h1 class="sr-only">{drafting.name}</h1>
+      <LiveDraftRoom client:load initial={drafting} board={board} userId={visitor.id} />
+    </Fragment>
+  ) : room && visitor ? (
+    <div class="py-8 sm:py-12">
+      <RoomLobby
+        client:load
+        initial={room}
+        userId={visitor.id}
+        url={new URL(`/room/${code}`, Astro.url).href}
+        firstPicks={firstPicks}
+      />
+    </div>
+  ) : invite ? (
+    <div class="mx-auto max-w-md py-12 sm:py-20">
+      <p class="text-secondary">
+        {invite.host ? `${invite.host} invited you to` : 'You are invited to'}
+      </p>
+      <h1 class="font-display text-display mt-1 leading-[0.95] font-bold text-balance break-words">
+        {invite.name}
+      </h1>
+      <p class="text-secondary mt-4 mb-8">
+        {invite.rounds}
+        {invite.rounds === 1 ? 'round' : 'rounds'}, {invite.mode} draft,{' '}
+        {timerLabel(invite.timerSec)} per pick.
+        {invite.status === 'lobby'
+          ? `${invite.members} ${invite.members === 1 ? 'person is' : 'people are'} in the room.`
+          : invite.status === 'completed'
+            ? 'This draft is over, but you can join to see how it went.'
+            : 'This draft has started, so you can join to watch.'}
+      </p>
+      <JoinRoom client:load code={code} mode={invite.mode} name={name} />
+    </div>
+  ) : (
+    <div class="py-16">
+      <h1 class="font-display text-title font-bold">We could not find that room</h1>
+      <p class="text-secondary mt-3 max-w-prose">
+        Check the link with whoever sent it, or open a room of your own.
+      </p>
+      <a
+        href="/rooms/new"
+        class="bg-emerald text-canvas hover:bg-primary mt-6 inline-flex min-h-11 items-center rounded-sm px-4 font-semibold transition-colors"
+      >
+        Open a room
+      </a>
+    </div>
+  )}
+</BaseLayout>

@@ -55,7 +55,7 @@
     "format": "prettier --write .",
     "deploy": "npm run build && wrangler deploy",
     "test:coverage": "vitest run --coverage",
-    "supabase:start": "supabase start -x studio,realtime,postgres-meta",
+    "supabase:start": "supabase start -x studio,postgres-meta",
     "supabase:env": "bash supabase/local-env.sh",
     "supabase:seed": "bash supabase/local-seed.sh"
   }

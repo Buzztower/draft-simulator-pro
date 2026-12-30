@@ -17,8 +17,9 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
   </PageHeader>
   <Prose>
     <p>
-      You can run a mock draft without giving us your name or email. We do not sell data, show ads
-      or track you on other sites.
+      You can run a mock draft without giving us your name or email. A draft room asks for a name to
+      show the others, and it does not have to be your real one. We do not sell data, show ads or
+      track you on other sites.
     </p>
 
     <h2>What we store</h2>
@@ -29,8 +30,18 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
         not to list it.
       </li>
       <li>
-        <strong>A guest session.</strong> When a mock is saved, we create an anonymous guest account
-        for your browser and keep it signed in with a cookie. It has no name or email attached.
+        <strong>A guest session.</strong> When a mock is saved or you open or join a room, we create
+        an anonymous guest account for your browser and keep it signed in with a cookie. It has no
+        email attached unless you add one.
+      </li>
+      <li>
+        <strong>Draft rooms.</strong> The name you enter, your teams, picks, trades and chat
+        messages. Everyone in the room can see them, and anyone with the invite link can join. We
+        also show the room when you are online.
+      </li>
+      <li>
+        <strong>Your email, if you add one.</strong> We use it to sign you in, and nobody else in a
+        room can see it.
       </li>
       <li>
         <strong>A draft in progress.</strong> This stays in your browser's storage so a reload does
@@ -39,8 +50,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
       {PUBLIC_PLAUSIBLE_DOMAIN && (
         <li>
           <strong>Counts of what people do.</strong> We count mocks started, finished and shared,
-          and trades made, using Plausible Analytics. It sets no cookies. We do not send it the link
-          to your mock.
+          rooms opened and joined, and trades made, using Plausible Analytics. It sets no cookies.
+          We do not send it the link to your mock or room.
         </li>
       )}
     </ul>
@@ -52,7 +63,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
         each request, including your IP address.
       </li>
       <li>
-        <a href="https://supabase.com/privacy">Supabase</a> stores mocks and guest sessions.
+        <a href="https://supabase.com/privacy">Supabase</a> stores mocks, draft rooms and accounts,
+        and sends the sign-in emails.
       </li>
       {PUBLIC_PLAUSIBLE_DOMAIN && (
         <li>

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { eventBody, eventUrl } from './event';
 
-it('never sends a mock link or draft settings', () => {
+it('never sends a private link or draft settings', () => {
+  expect(eventUrl('https://x.test/room/ABC234')).toBe('https://x.test/room');
   expect(eventUrl('https://x.test/mock/aBcD123456')).toBe('https://x.test/mock');
   expect(eventUrl('https://x.test/simulator/draft?teams=DET&seed=7')).toBe(
     'https://x.test/simulator/draft',

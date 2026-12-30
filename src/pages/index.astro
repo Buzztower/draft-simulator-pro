@@ -107,11 +107,19 @@ const divisions = Map.groupBy(TEAMS, (team) => `${team.conference} ${team.divisi
     <p class="text-secondary text-label mt-10">
       Players and numbers in these examples are made up.
     </p>
-    <a
-      href="/simulator"
-      class="bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary text-body mt-8 inline-flex min-h-12 items-center rounded-sm border px-6 font-semibold transition-colors"
-    >
-      Start a mock draft
-    </a>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a
+        href="/simulator"
+        class="bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary text-body inline-flex min-h-12 items-center rounded-sm border px-6 font-semibold transition-colors"
+      >
+        Start a mock draft
+      </a>
+      <a
+        href="/rooms/new"
+        class="bg-elevated border-border-strong hover:bg-hover hover:border-secondary text-body inline-flex min-h-12 items-center rounded-sm border px-6 font-semibold transition-colors"
+      >
+        Draft with friends
+      </a>
+    </div>
   </section>
 </BaseLayout>

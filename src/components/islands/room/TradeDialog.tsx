@@ -68,7 +68,10 @@ export interface TradeDialogProps {
   /** Where to start: an offer to change, or just the teams. */
   initial: TradeProposal;
   onClose: () => void;
-  onTrade: (proposal: TradeProposal) => void;
+  /** A rejected promise's message is shown as the answer. */
+  onTrade: (proposal: TradeProposal) => void | Promise<void>;
+  /** In a draft room: the names of the other people, by the teams they run. They answer for themselves. */
+  people?: ReadonlyMap<TeamCode, string>;
 }
 
 export default function TradeDialog({
@@ -77,6 +80,7 @@ export default function TradeDialog({
   initial,
   onClose,
   onTrade,
+  people,
 }: TradeDialogProps) {
   const [userTeam, setUserTeam] = useState(initial.userTeam);
   const [cpuTeam, setCpuTeam] = useState(initial.cpuTeam);
@@ -85,6 +89,9 @@ export default function TradeDialog({
   );
   /** The CPU team's answer to the trade as it stands. Cleared by any change. */
   const [answer, setAnswer] = useState<string | null>(null);
+
+  const [sending, setSending] = useState(false);
+  const person = people?.get(cpuTeam);
 
   const mine = teamAssets(state, userTeam);
   const theirs = teamAssets(state, cpuTeam);
@@ -121,6 +128,17 @@ export default function TradeDialog({
     }
   };
 
+  const send = async () => {
+    if (!person && verdict.reaction !== 'accepts') return setAnswer(verdict.reason);
+    setSending(true);
+    try {
+      await onTrade(proposal);
+    } catch (error) {
+      setAnswer((error as Error).message);
+      setSending(false);
+    }
+  };
+
   const onBoard = remainingSlots(state);
   const partners = TEAMS.filter((team) => !config.userTeams.includes(team.code));
 
@@ -132,7 +150,9 @@ export default function TradeDialog({
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <p aria-live="polite" className="min-h-5 text-label">
             {answer ??
-              (ready ? (
+              (ready && person ? (
+                `${person} runs ${cpuTeam} and will decide.`
+              ) : ready ? (
                 <span className="flex items-center gap-2.5">
                   <span aria-hidden="true" className={`flex gap-0.5 ${likelihood.tone}`}>
                     {[1, 2, 3].map((n) => (
@@ -149,20 +169,20 @@ export default function TradeDialog({
               ))}
           </p>
           <div className="flex gap-2">
-            <Button
-              className="flex-1"
-              disabled={!ready || verdict.reaction === 'accepts'}
-              onClick={askForCounter}
-            >
-              Ask for a counter
-            </Button>
+            {!person && (
+              <Button
+                className="flex-1"
+                disabled={!ready || verdict.reaction === 'accepts'}
+                onClick={askForCounter}
+              >
+                Ask for a counter
+              </Button>
+            )}
             <Button
               variant="primary"
               className="flex-1"
-              disabled={!ready}
-              onClick={() =>
-                verdict.reaction === 'accepts' ? onTrade(proposal) : setAnswer(verdict.reason)
-              }
+              disabled={!ready || sending}
+              onClick={() => void send()}
             >
               Send offer
             </Button>
@@ -209,6 +229,7 @@ export default function TradeDialog({
                 return (
                   <option key={code} value={code}>
                     {name}
+                    {people?.has(code) ? ` (${people.get(code)})` : ''}
                     {next ? `, pick ${next.overall}` : ''}
                   </option>
                 );

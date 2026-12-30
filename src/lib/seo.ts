@@ -74,6 +74,7 @@ export function sitemapEntries(orderUpdated: Date, boardIsReal: boolean): Sitema
   return [
     { path: '/' },
     { path: '/simulator' },
+    { path: '/rooms/new' },
     { path: '/draft-order', lastModified: orderUpdated },
     ...(boardIsReal ? [{ path: '/big-board' }] : []),
     { path: '/teams', lastModified: orderUpdated },

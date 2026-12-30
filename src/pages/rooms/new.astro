@@ -1,0 +1,30 @@
+---
+import { RoomSetup } from '@/components/islands/rooms/RoomSetup';
+import BoardNotice from '@/components/ui/BoardNotice.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { accountsConfigured, getVisitor } from '@/lib/auth/session';
+import { savedName } from '@/lib/rooms/load';
+import { loadSimulatorData } from '@/lib/simulator/data';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const visitor = await getVisitor(Astro, Astro.response.headers);
+const [name, data] = await Promise.all([savedName(visitor), loadSimulatorData()]);
+---
+
+<BaseLayout
+  title="Draft with friends | DraftSimulatorPro"
+  description="Open a private 2027 NFL mock draft room, send the link, and draft against your friends live or over a few days."
+>
+  <div class="mx-auto max-w-2xl py-8 sm:py-12">
+    <h1 class="font-display text-title font-bold">Draft with friends</h1>
+    <p class="text-secondary mt-2 mb-8">
+      Open a private room and send the link. Everyone claims their teams, and the CPU runs the rest.
+    </p>
+    <BoardNotice prospects={data.prospects} />
+    {accountsConfigured ? (
+      <RoomSetup client:load name={name} />
+    ) : (
+      <p class="border-border border-t pt-6">Draft rooms are not set up on this site yet.</p>
+    )}
+  </div>
+</BaseLayout>

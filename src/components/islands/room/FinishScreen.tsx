@@ -9,15 +9,8 @@ import { forgetSavedDraft } from './useMockDraft';
 
 /** Guests get an anonymous session here, at the last moment it is needed. */
 async function save(input: SaveMockInput): Promise<string> {
-  const { hasSupabase, createSupabaseBrowserClient } = await import('@/lib/supabase/browser');
-  if (hasSupabase) {
-    const { auth } = createSupabaseBrowserClient();
-    const { data } = await auth.getSession();
-    if (!data.session) {
-      const { error } = await auth.signInAnonymously();
-      if (error) throw new Error('We could not open a guest session to save this mock.');
-    }
-  }
+  const { ensureSession, hasSupabase } = await import('@/lib/supabase/browser');
+  if (hasSupabase) await ensureSession();
   const response = await fetch('/api/mocks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
