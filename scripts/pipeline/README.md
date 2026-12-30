@@ -9,6 +9,9 @@ Python 3.12 project managed with [uv](https://docs.astral.sh/uv/). NFL data come
 | `compute_trade_curve.py` | Fits the trade value curve | Monthly |
 | `sync_combine.py` | Combine results and an athleticism score | Daily around the combine, weekly otherwise |
 | `sync_draft_results.py` | The real draft, for `/admin/draft-night` to check our entries against | Daily, April 30 to May 10 |
+| `seed_gm_tenures.py` | Checks and loads `data/gm_tenures.csv` | With the GM grades |
+| `compute_gm_grades.py` | Older drafts, GM grades and report cards | Weekly |
+| `regrade_saved_mocks.py` | Grades saved mocks again after 1, 2 and 3 seasons | Weekly |
 | `sync_cfbd_prospects.py` | College season stats for prospects on the board | Weekly |
 
 ```sh

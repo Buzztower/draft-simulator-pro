@@ -173,6 +173,61 @@ const points = (value: number) => Math.round(value).toLocaleString('en-US');
       </tbody>
     </table>
 
+    <h2 id="gm-grades">How NFL GMs are graded</h2>
+    <p>
+      <a href="/gm-grades">GM grades</a> ask one thing: did a player do more than players taken at
+      that slot, at that position, usually do?
+    </p>
+    <ul>
+      <li>
+        <strong>What a player did.</strong> The same career score as the curve above, turned into
+        points within each draft class: 100 is the average player drafted that year. That keeps an
+        old class, whose careers are over, comparable with a newer one.
+      </li>
+      <li>
+        <strong>What was expected.</strong> One falling curve over all picks, adjusted for how each
+        position has done near that slot. A position with few picks there is pulled toward the
+        curve.
+      </li>
+      <li>
+        <strong>Value and hits.</strong> Value added is points minus expected points. A hit is any
+        pick above zero.
+      </li>
+      <li>
+        <strong>The grade.</strong> We compare the total value added with how far luck alone would
+        move that many picks at those slots. No difference scores 75, and each step of typical luck
+        is worth ten points. Letters use the table above.
+      </li>
+    </ul>
+    <p>
+      A class counts as finished after three full seasons. Until then it is provisional, and judged
+      on early signs instead: 50% share of snaps, 20% games played, and 30% production compared with
+      others at the position. For offense that is expected points added, for defense a tally of
+      tackles, sacks, hits, passes defended, interceptions and forced fumbles. There is no such
+      number for linemen, so their snaps count for it, and kickers go by games played.
+    </p>
+    <p>
+      Single classes spread about as far as luck alone would spread them, so one great or awful
+      draft says little about who ran it. Long records say more.
+    </p>
+    <p>
+      We credit whoever was in charge of the draft, by the reporting on Wikipedia. When someone else
+      had final say, both people get the draft and the page says so. When we could not tell who made
+      the picks, it says that too.
+    </p>
+
+    <h2 id="regrades">How mocks are regraded</h2>
+    <p>
+      After each of the first three NFL seasons, we find the players from your saved mock among the
+      players really drafted and grade your picks the way provisional GM classes are graded: against
+      what the slot where you took them usually returns by then. A player nobody drafted counts as
+      zero. The first regrades for {DRAFT_YEAR} mocks come with the {DRAFT_YEAR} season.
+    </p>
+    <p>
+      The draft-day grade measures a mock against our board, and a regrade measures it against what
+      happened, so the two can be far apart.
+    </p>
+
     <h2 id="limits">What to keep in mind</h2>
     <ul>
       <li>
@@ -188,8 +243,10 @@ const points = (value: number) => Math.round(value).toLocaleString('en-US');
       Draft history, snap counts, schedules and combine results come from
       <a href="https://github.com/nflverse">nflverse</a>, used under
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We combined and rescaled
-      them as described here. More on <a href="/about">the about page</a>. Curve version{' '}
-      {CURVE_VERSION}.
+      them as described here. Who ran each team's draft comes from
+      <a href="https://en.wikipedia.org/">Wikipedia</a>, used under
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. More on
+      <a href="/about">the about page</a>. Curve version {CURVE_VERSION}.
     </p>
   </Prose>
 </BaseLayout>

@@ -1,0 +1,227 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import PageHeader from '@/components/content/PageHeader.astro';
+import Credits from '@/components/gm/Credits.astro';
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, HOURS } from '@/lib/cache';
+import { loadGms } from '@/lib/gm/load';
+import {
+  averageHitRate,
+  controlNote,
+  draftYears,
+  gmHref,
+  gmPath,
+  MIN_PICKS,
+  percent,
+  points,
+  rankGms,
+  readGmFilter,
+  SORTS,
+  tooEarly,
+  type GmSort,
+} from '@/lib/gm/report';
+import { breadcrumbs } from '@/lib/seo';
+
+const gms = await loadGms();
+cachePage(Astro, HOURS);
+
+const filter = readGmFilter(Astro.url.searchParams);
+const rows = rankGms(gms, filter);
+const waiting = tooEarly(gms).filter((gm) => gm.active).length;
+const through = gms[0]!.lastComplete;
+// Classes are finished after three full seasons.
+const lastSettled = through - 2;
+const teamsOf = (row: (typeof rows)[number]) => [...new Set(row.gm.tenures.map((t) => t.team))];
+
+const columns: { sort: GmSort; label: string; class: string }[] = [
+  { sort: 'name', label: 'GM', class: '' },
+  { sort: 'grade', label: 'Grade', class: 'w-16 text-center' },
+  { sort: 'value', label: 'Value per pick', class: 'w-20 text-right sm:w-36' },
+  { sort: 'hits', label: 'Hit rate', class: 'hidden w-28 text-right sm:table-cell' },
+  { sort: 'picks', label: 'Picks', class: 'hidden w-24 text-right sm:table-cell' },
+];
+const field =
+  'bg-surface border-border-strong hover:border-secondary min-h-11 rounded-sm border px-3 text-body transition-colors';
+---
+
+<BaseLayout
+  title="NFL GM draft grades since 2007 | DraftSimulatorPro"
+  description="Every NFL general manager since 2007, graded on what their draft picks went on to do against what those picks usually return."
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['GM grades', '/gm-grades'],
+  ])}
+>
+  <PageHeader title="NFL GM draft grades">
+    <p>
+      Everyone who has run an NFL team's draft since 2007, graded on what their picks went on to do
+      against what players taken there, at that position, usually do.
+    </p>
+  </PageHeader>
+
+  <form method="get" action="/gm-grades" class="flex flex-wrap items-end gap-x-5 gap-y-2">
+    <label class="text-label">
+      <span class="text-secondary mb-1 block">Sort by</span>
+      <select name="sort" class={field}>
+        {Object.entries(SORTS).map(([value, label]) => (
+          <option value={value} selected={filter.sort === value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label class="text-label">
+      <span class="text-secondary mb-1 block">At least</span>
+      <select name="min" class={field}>
+        {MIN_PICKS.map((min) => (
+          <option value={min} selected={filter.minPicks === min}>
+            {min === 1 ? '1 pick' : `${min} picks`}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label class="inline-flex min-h-11 items-center gap-2.5">
+      <input
+        type="checkbox"
+        name="active"
+        value="1"
+        checked={filter.activeOnly}
+        class="accent-emerald size-5"
+      />
+      Active GMs only
+    </label>
+    <label class="inline-flex min-h-11 items-center gap-2.5">
+      <input
+        type="checkbox"
+        name="recent"
+        value="1"
+        checked={filter.recent}
+        class="accent-emerald size-5"
+      />
+      Include provisional classes, {lastSettled + 1} on
+    </label>
+    <button class="bg-elevated border-border-strong hover:bg-hover hover:border-secondary text-label min-h-11 rounded-sm border px-5 font-semibold transition-colors">
+      Show
+    </button>
+  </form>
+
+  <p class="text-secondary mt-5 max-w-prose">
+    {filter.recent
+      ? `These grades include classes with fewer than three full seasons, so they will move.`
+      : `Counting the 2007 to ${lastSettled} drafts, which have all had three full seasons. ${waiting} current GMs have no class that old yet.`}
+  </p>
+
+  {rows.length === 0 ? (
+    <p class="py-16">
+      Nobody fits all of that.
+      <a href="/gm-grades" class="text-cyan underline underline-offset-4">
+        Start over
+      </a>
+    </p>
+  ) : (
+    <table class="mt-4 w-full text-left">
+      <caption class="sr-only">GMs by {SORTS[filter.sort].toLowerCase()}</caption>
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class="w-10 px-1 text-center font-medium sm:w-16">
+            <span class="sr-only sm:not-sr-only">Place</span>
+          </th>
+          {columns.map(({ sort, label, class: extra }) => (
+            <th
+              scope="col"
+              class:list={['px-2 font-medium', extra]}
+              aria-sort={
+                filter.sort !== sort ? undefined : sort === 'name' ? 'ascending' : 'descending'
+              }
+            >
+              <a
+                href={gmHref({ ...filter, sort })}
+                class:list={[
+                  'hover:text-primary inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:underline',
+                  filter.sort === sort && 'text-primary font-semibold',
+                ]}
+              >
+                {label}
+              </a>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const { gm, record, place } = row;
+          const note = gm.tenures.map(controlNote).find(Boolean);
+          return (
+            <tr class="border-border hover:bg-surface border-b transition-colors">
+              <td class="font-display px-1 text-center text-2xl font-bold sm:text-3xl">{place}</td>
+              <td class="px-2 py-2.5">
+                <a
+                  href={gmPath(gm)}
+                  class="font-display inline-flex min-h-11 items-center text-2xl leading-none font-semibold underline-offset-4 hover:underline"
+                >
+                  {gm.name}
+                </a>
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                  {teamsOf(row).map((team) => (
+                    <TeamBadge code={team} />
+                  ))}
+                  <span class="text-label text-secondary hidden sm:inline">
+                    {gm.tenures.map(draftYears).join(', ')}
+                  </span>
+                  {note && <span class="text-label text-amber">{note}</span>}
+                  {!gm.settled && <span class="text-label text-amber">Provisional</span>}
+                </span>
+                <span class="text-label text-secondary mt-1 block sm:hidden">
+                  {percent(record.hitRate)} hits, {record.picks} picks
+                </span>
+              </td>
+              <td class="px-1 text-center">
+                <GradeBadge grade={record.grade} />
+              </td>
+              <td class="font-display px-2 text-right text-2xl font-semibold sm:text-3xl">
+                {points(record.perPick)}
+              </td>
+              <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+                {percent(record.hitRate)}
+              </td>
+              <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+                {record.picks}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  )}
+
+  <section class="mt-12 max-w-prose pb-16" aria-labelledby="reading">
+    <h2 id="reading" class="font-display text-heading font-semibold">
+      Reading this table
+    </h2>
+    <ul class="text-secondary mt-3 grid gap-3">
+      <li>
+        <strong class="text-primary">Value per pick</strong> is in points, where 100 is the average
+        player of a draft class. At +20, a pick returned a fifth of an average player more than its
+        slot and position usually do.
+      </li>
+      <li>
+        <strong class="text-primary">Hit rate</strong> is the share of picks that beat expectation.
+        Most miss, because a few stars carry every class: the average here is
+        {percent(averageHitRate(rows))}.
+      </li>
+      <li>
+        <strong class="text-primary">The grade</strong> weighs that value against luck, so a short
+        record stays near B-minus unless it is extreme. It covers draft picks only, not trades, free
+        agents, coaching or wins.
+      </li>
+    </ul>
+    <p class="mt-4">
+      <a href="/methodology#gm-grades" class="text-cyan underline underline-offset-4">
+        How GM grades work
+      </a>
+    </p>
+    <Credits />
+  </section>
+</BaseLayout>

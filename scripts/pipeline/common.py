@@ -127,6 +127,11 @@ class Supabase:
             "PATCH", table, params=filters, headers={"Prefer": "return=minimal"}, json=values
         )
 
+    def delete(self, table: str, **filters: str) -> None:
+        if not filters:
+            raise ValueError("Refusing to delete every row")
+        self._send("DELETE", table, params=filters, headers={"Prefer": "return=minimal"})
+
     def rpc(self, name: str, **args: Any) -> Any:
         response = self._send("POST", f"rpc/{name}", json=args)
         return response.json() if response.content else None

@@ -6,6 +6,8 @@ const links = [
   { href: '/draft-order', label: 'Draft order' },
   { href: '/big-board', label: 'Big board' },
   { href: '/teams', label: 'Teams' },
+  // A sixth link does not fit a phone. The footer has it there.
+  { href: '/gm-grades', label: 'GM grades', wideOnly: true },
 ];
 const linkClass =
   'text-label text-secondary hover:text-primary aria-[current=page]:text-primary inline-flex min-h-11 items-center px-1.5 font-medium min-[380px]:whitespace-nowrap transition-colors aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8 sm:px-3';
@@ -38,8 +40,8 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     </a>
     <nav aria-label="Main" class="w-full lg:ml-auto lg:w-auto">
       <ul class="-mx-1.5 flex justify-between sm:-mx-3 sm:justify-start lg:mx-0">
-        {links.map(({ href, label }) => (
-          <li>
+        {links.map(({ href, label, wideOnly }) => (
+          <li class:list={[wideOnly && 'hidden sm:block']}>
             <a href={href} aria-current={path === href ? 'page' : undefined} class={linkClass}>
               {label}
             </a>

@@ -1,0 +1,42 @@
+---
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import { points, type GmPick } from '@/lib/gm/report';
+
+interface Props {
+  picks: GmPick[];
+}
+const { picks } = Astro.props;
+---
+
+<ol class="border-border mt-3 border-t">
+  {picks.map((pick) => (
+    <li class="border-border grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 border-b py-3">
+      <p class="text-center">
+        <span class="sr-only">Pick </span>
+        <span class="font-display block text-3xl leading-none font-bold">{pick.overall}</span>
+        <span class="text-label text-secondary">{pick.season}</span>
+      </p>
+      <p class="min-w-0">
+        <span class="font-display block text-2xl leading-tight font-semibold">{pick.name}</span>
+        <span class="mt-1 flex flex-wrap gap-2">
+          <PositionPill position={pick.group} />
+          <TeamBadge code={pick.team} />
+        </span>
+      </p>
+      <p class="text-right">
+        <span
+          class:list={[
+            'font-display block text-3xl leading-none font-bold',
+            pick.actual > pick.expected ? 'text-emerald' : 'text-red',
+          ]}
+        >
+          {points(pick.actual - pick.expected).replace('.0', '')}
+        </span>
+        <span class="text-label text-secondary">
+          {pick.actual} against {pick.expected}
+        </span>
+      </p>
+    </li>
+  ))}
+</ol>

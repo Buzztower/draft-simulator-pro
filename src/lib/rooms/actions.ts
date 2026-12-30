@@ -3,6 +3,7 @@
  * engine, and commits it against the version it read. When someone else got in first the
  * commit is refused, and the step is worked out again from the new state.
  */
+import { ENABLE_PRO_GATES } from 'astro:env/server';
 import { ApiError } from '@/lib/admin/errors';
 import type { TeamCode } from '@/lib/draft/teams';
 import { DRAFT_YEAR } from '@/lib/draft/year';
@@ -16,10 +17,11 @@ import {
   type TradeProposal,
 } from '@/lib/engine/mockDraft';
 import { advanceRoom, clockFor, roomState, undoTarget } from '@/lib/engine/roomDraft';
+import { entitlementsFor } from '@/lib/entitlements';
 import { loadSimulatorData } from '@/lib/simulator/data';
 import { roomConfig, roomDraft, teamOwners } from './draft';
 import type { CreateRoomInput, HostAction, ProposeInput } from './schemas';
-import { call, expiredRooms, loadRoom, type StoredRoom } from './store';
+import { call, expiredRooms, loadRoom, planOf, type StoredRoom } from './store';
 import type { RoomMember, RoomTrade } from './types';
 
 const ATTEMPTS = 4;
@@ -131,6 +133,11 @@ export function createRoom(userId: string, input: CreateRoomInput): Promise<stri
 
 export async function joinRoom(code: string, userId: string, displayName: string) {
   const room = await loadRoom(code);
+  // The host's plan sets the size. Someone already in is only changing their name.
+  if (ENABLE_PRO_GATES && !room.members.some((member) => member.userId === userId)) {
+    const { roomMembers } = entitlementsFor(await planOf(room.hostId), ENABLE_PRO_GATES);
+    if (room.members.length >= roomMembers) throw new ApiError(422, 'This room is full.');
+  }
   await call('join_room', { p_room: room.id, p_user: userId, p_display_name: displayName });
 }
 
