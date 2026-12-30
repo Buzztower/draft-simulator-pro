@@ -22,16 +22,28 @@ npm run test:e2e       # writes desktop and mobile screenshots to screenshots/
 npm run test:db        # needs a disposable Postgres, see supabase/tests/run.sh
 ```
 
-### Admin tests
+### Admin and saved mock tests
 
-The signed-in half of `tests/e2e/admin.spec.ts` needs a local Supabase, which needs Docker. Without one those tests are skipped.
+The signed-in half of `tests/e2e/admin.spec.ts` and saving a mock need a local Supabase, which needs Docker. Without one, the admin tests are skipped and the simulator test ends at the report in the draft room.
 
 ```sh
 npm run supabase:start
 set -a; eval "$(npm run -s supabase:env)"; set +a
 npm run supabase:seed   # runs the pipeline against it
-npx playwright test admin
+npm run -s supabase:env | grep SECRET > .dev.vars   # the Worker's secrets
+npx playwright test e2e/admin e2e/simulator
 ```
+
+## Simulator
+
+`/simulator` is the setup screen and `/simulator/draft` the draft room. All of a draft's settings, its seed included, are in the draft room URL. The rules, CPU teams, trades and grades are in `src/lib/engine`.
+
+Without a database the simulator runs on `src/lib/simulator/baseline.json`: the seeded draft order, estimated needs and placeholder prospects. `scripts/export-baseline.mjs` rewrites it.
+
+Saving a mock needs two things in the Supabase project:
+
+- Anonymous sign-ins turned on (Authentication, Sign In / Providers). Guests get an anonymous session when their draft ends.
+- `SUPABASE_SECRET_KEY` as a Worker secret. The server replays each draft, grades it itself and writes it with that key.
 
 ## Data and admin
 

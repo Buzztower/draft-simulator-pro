@@ -6,11 +6,23 @@ export type DraftView = (typeof DRAFT_VIEWS)[number];
 export interface DraftBoardShellProps {
   /** Contents of the On the Clock bar: top of the room on desktop, pinned to the bottom on mobile. */
   clockBar: ReactNode;
+  /** Fills the bar when the user is up: green, then amber and red as time runs out. */
+  clockTone?: 'emerald' | 'amber' | 'red';
   panels: Record<DraftView, ReactNode>;
   /** The panel shown when there is only room for one. */
   view: DraftView;
   onViewChange: (view: DraftView) => void;
+  /** Panels that scroll their own content, such as a virtualized list. */
+  selfScrolling?: readonly DraftView[];
+  /** Floats over the panels, for something that needs an answer. */
+  overlay?: ReactNode;
 }
+
+const barTones = {
+  emerald: 'border-emerald bg-emerald text-canvas',
+  amber: 'border-amber bg-amber text-canvas',
+  red: 'border-red bg-red text-canvas',
+};
 
 const placement: Record<DraftView, string> = {
   Board: '@4xl:col-start-1 @4xl:row-span-2 @4xl:border-r',
@@ -23,13 +35,21 @@ const placement: Record<DraftView, string> = {
  * Fills its parent's height. Layout follows the width of the container, not the
  * viewport: three columns from 56rem, otherwise one panel with a view switcher.
  */
-export function DraftBoardShell({ clockBar, panels, view, onViewChange }: DraftBoardShellProps) {
+export function DraftBoardShell({
+  clockBar,
+  clockTone,
+  panels,
+  view,
+  onViewChange,
+  selfScrolling = [],
+  overlay,
+}: DraftBoardShellProps) {
   return (
     <div className="@container h-full bg-canvas">
       <div className="flex h-full flex-col">
         <section
           aria-label="On the clock"
-          className="order-last border-t border-border-strong bg-surface px-4 py-3 @4xl:order-first @4xl:border-t-0 @4xl:border-b"
+          className={`order-last border-t px-4 py-3 @4xl:order-first @4xl:border-t-0 @4xl:border-b @4xl:py-4 ${clockTone ? barTones[clockTone] : 'border-border-strong bg-surface'}`}
         >
           {clockBar}
         </section>
@@ -49,22 +69,25 @@ export function DraftBoardShell({ clockBar, panels, view, onViewChange }: DraftB
             ))}
           </ul>
         </nav>
-        <div className="min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="relative min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
           {DRAFT_VIEWS.map((name) => (
             <section
               key={name}
               aria-label={name}
-              tabIndex={0}
-              className={`relative h-full min-h-0 overflow-y-auto border-border p-4 -outline-offset-2! @4xl:block ${placement[name]} ${
-                name === view ? '' : 'hidden'
+              tabIndex={selfScrolling.includes(name) ? undefined : 0}
+              className={`relative h-full min-h-0 border-border p-4 -outline-offset-2! ${placement[name]} ${
+                selfScrolling.includes(name)
+                  ? `flex-col overflow-hidden @4xl:flex ${name === view ? 'flex' : 'hidden'}`
+                  : `overflow-y-auto @4xl:block ${name === view ? '' : 'hidden'}`
               }`}
             >
-              <h3 className="mb-3 hidden font-display text-heading font-semibold @4xl:block">
+              <h2 className="mb-3 hidden font-display text-heading font-semibold @4xl:block">
                 {name}
-              </h3>
+              </h2>
               {panels[name]}
             </section>
           ))}
+          {overlay}
         </div>
       </div>
     </div>

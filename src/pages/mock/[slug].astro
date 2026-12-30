@@ -1,0 +1,81 @@
+---
+import { MockReportView } from '@/components/ui/MockReportView';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTeam } from '@/lib/draft/teams';
+import { loadSharedMock } from '@/lib/simulator/mocks';
+import { settingsQuery } from '@/lib/simulator/settings';
+
+const mock = await loadSharedMock(Astro.params.slug ?? '');
+if (!mock) Astro.response.status = 404;
+
+const teams = mock?.report.teams ?? [];
+const who = teams.length === 1 ? getTeam(teams[0]!).name : `${teams.length}-team`;
+const again = mock
+  ? `/simulator/draft?${settingsQuery({ ...mock.settings, seed: undefined })}`
+  : '';
+const link =
+  'inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-sm border px-4 text-label font-semibold transition-colors sm:flex-none';
+---
+
+<BaseLayout
+  title={
+    mock
+      ? `${who} ${mock.report.draftYear} mock draft${mock.report.overall ? `, grade ${mock.report.overall.letter}` : ''} | DraftSimulatorPro`
+      : 'Mock not found | DraftSimulatorPro'
+  }
+  description="A 2027 NFL mock draft, graded pick by pick."
+  noindex
+>
+  <div class="py-8 sm:py-12">
+    {mock ? (
+      <MockReportView report={mock.report}>
+        <div slot="actions" class="flex w-full flex-wrap gap-2 sm:w-auto">
+          <button
+            type="button"
+            id="share"
+            class={`${link} bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary cursor-pointer`}
+          >
+            Share mock
+          </button>
+          <a
+            href={again}
+            class={`${link} bg-elevated border-border-strong hover:bg-hover hover:border-secondary`}
+          >
+            Run it back
+          </a>
+        </div>
+      </MockReportView>
+    ) : (
+      <div class="py-10">
+        <h1 class="font-display text-title font-bold">We could not find that mock</h1>
+        <p class="text-secondary mt-3 max-w-prose">
+          Check the link, or start a new draft of your own.
+        </p>
+        <a
+          href="/simulator"
+          class={`${link} bg-emerald text-canvas border-emerald hover:bg-primary mt-6`}
+        >
+          Start a mock draft
+        </a>
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#share');
+  button?.addEventListener('click', async () => {
+    const url = location.origin + location.pathname;
+    // Phones get their share sheet. Elsewhere the link is copied.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: document.title, url }).catch(() => {});
+      return;
+    }
+    const copied = await navigator.clipboard.writeText(url).then(
+      () => true,
+      () => false,
+    );
+    button.textContent = copied ? 'Link copied' : 'Copy the link from the address bar';
+    setTimeout(() => (button.textContent = 'Share mock'), 2500);
+  });
+</script>

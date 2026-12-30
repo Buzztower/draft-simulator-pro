@@ -7,13 +7,15 @@ export interface ClockTimerProps {
   /** Length of the full clock, used for the bar. */
   total: number;
   paused?: boolean;
+  /** For a bar already filled with the clock's color: everything takes the text color instead. */
+  onAccent?: boolean;
 }
 
 /** Changes only at the thresholds, so screen readers are not read every second. */
 const announcements = { emerald: '', amber: 'Under 20 seconds left', red: 'Under 10 seconds left' };
 
 /** Fills its container: stacked when narrow, digits beside a long bar when wide. */
-export function ClockTimer({ seconds, total, paused = false }: ClockTimerProps) {
+export function ClockTimer({ seconds, total, paused = false, onAccent = false }: ClockTimerProps) {
   const tone = clockTone(seconds);
   const expired = seconds <= 0;
   const color = paused ? 'neutral' : tone;
@@ -25,7 +27,7 @@ export function ClockTimer({ seconds, total, paused = false }: ClockTimerProps) 
           <p
             role="timer"
             aria-label="Time left"
-            className={`font-mono text-3xl leading-none font-medium tabular-nums transition-colors @md:text-5xl ${toneText[color]} ${
+            className={`font-mono text-3xl leading-none font-medium tabular-nums transition-colors @md:text-5xl ${onAccent ? '' : toneText[color]} ${
               tone === 'red' && !paused && !expired ? 'animate-urgent' : ''
             }`}
           >
@@ -38,7 +40,7 @@ export function ClockTimer({ seconds, total, paused = false }: ClockTimerProps) 
           className="mt-2 h-2 border-r border-border-strong yard-ticks @md:mt-0 @md:h-5 @md:flex-1"
         >
           <div
-            className={`h-1/2 origin-left transition ${toneFill[color]}`}
+            className={`h-1/2 origin-left transition ${onAccent ? 'bg-current' : toneFill[color]}`}
             style={{ transform: `scaleX(${share})` }}
           />
         </div>

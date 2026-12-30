@@ -19,37 +19,59 @@ export interface PickCardProps {
   /** Omit while the pick has not been made. */
   player?: PickedPlayer;
   onTheClock?: boolean;
+  /** In a list of everyone's picks: true marks the user's own, false another team's. */
+  mine?: boolean;
   /** Turns the player name into a link that covers the whole card. */
   href?: string;
   preview?: 'hover' | 'focus';
 }
 
 export function PickCard(props: PickCardProps) {
-  const { overall, round, pickInRound, team, player, onTheClock = false, href, preview } = props;
+  const {
+    overall,
+    round,
+    pickInRound,
+    team,
+    player,
+    onTheClock = false,
+    href,
+    preview,
+    mine,
+  } = props;
+  // Solid green means the user is up. Another team on the clock only gets the outline.
+  const solid = onTheClock && mine !== false;
   const delta = player && valueDelta(overall, player.boardRank);
   return (
     <article
       data-preview={preview}
-      aria-label={`Pick ${overall}`}
-      className={`relative grid min-h-18 grid-cols-[3.5rem_minmax(0,1fr)] border transition-colors ${
+      aria-label={`Pick ${overall}${mine ? ', yours' : ''}`}
+      className={`relative grid min-h-18 grid-cols-[3.5rem_minmax(0,1fr)] border transition-[border-color] ${
         onTheClock
-          ? 'border-emerald bg-emerald text-canvas'
+          ? `border-emerald ${solid ? 'bg-emerald text-canvas' : 'bg-surface text-emerald'}`
           : player
             ? 'border-border bg-surface'
-            : 'border-dashed border-border'
+            : mine
+              ? 'border-border-strong'
+              : 'border-dashed border-border'
       } ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
     >
       <div
         className={`flex flex-col items-center justify-center ${
-          onTheClock ? '' : player ? 'bg-elevated' : 'text-secondary'
+          onTheClock
+            ? ''
+            : mine
+              ? 'bg-primary text-canvas'
+              : player
+                ? 'bg-elevated text-secondary'
+                : 'text-secondary'
         }`}
       >
-        <p className="font-display text-4xl leading-none font-bold">{overall}</p>
         <p
-          className={`mt-0.5 font-mono text-xs tabular-nums ${onTheClock ? '' : 'text-secondary'}`}
+          className={`font-display text-4xl leading-none font-bold ${player && !mine ? 'text-primary' : ''}`}
         >
-          {formatSlot(round, pickInRound)}
+          {overall}
         </p>
+        <p className="mt-0.5 font-mono text-xs tabular-nums">{formatSlot(round, pickInRound)}</p>
       </div>
       <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -71,7 +93,7 @@ export function PickCard(props: PickCardProps) {
                   : 'text-label text-secondary'
               }
             >
-              {onTheClock ? 'On the clock' : 'Upcoming'}
+              {onTheClock ? 'On the clock' : mine ? 'Your pick' : 'Upcoming'}
             </p>
           )}
           <span className="text-primary">

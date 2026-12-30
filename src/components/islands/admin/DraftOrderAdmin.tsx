@@ -91,7 +91,7 @@ function Order({ slots }: { slots: DraftOrderData['slots'] }) {
               <span className="font-mono text-data text-secondary tabular-nums">
                 {formatSlot(round, slot.overallPick - first + 1)}
               </span>
-              <TeamBadge code={slot.currentTeam} />
+              <TeamBadge code={slot.currentTeam} showName />
               <span className="py-1 text-label text-secondary">
                 {slot.isCompensatory
                   ? ['Extra pick', slot.sourceNote].filter(Boolean).join('. ')

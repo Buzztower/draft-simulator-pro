@@ -1,0 +1,27 @@
+---
+import { SimulatorSetup } from '@/components/islands/SimulatorSetup';
+import BoardNotice from '@/components/ui/BoardNotice.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import type { TeamCode } from '@/lib/draft/teams';
+import { loadSimulatorData } from '@/lib/simulator/data';
+import { readSettings } from '@/lib/simulator/schemas';
+
+const data = await loadSimulatorData();
+const initial = readSettings(Astro.url.searchParams);
+const picks: Partial<Record<TeamCode, { round: number; overall: number }[]>> = {};
+for (const { team, round, overall } of data.slots) (picks[team] ??= []).push({ round, overall });
+---
+
+<BaseLayout
+  title="NFL mock draft simulator | DraftSimulatorPro"
+  description="Run a 2027 NFL mock draft as any team. Trade picks, set your own team needs, and get a grade at the end. No sign-up."
+>
+  <div class="py-8 sm:py-12">
+    <h1 class="font-display text-title font-bold">Mock draft simulator</h1>
+    <p class="text-secondary mt-2 mb-8 max-w-prose">
+      Make the picks for your team, trade with the other 31, and get a grade at the end.
+    </p>
+    <BoardNotice prospects={data.prospects} />
+    <SimulatorSetup client:load teams={data.teams} picks={picks} initial={initial} />
+  </div>
+</BaseLayout>

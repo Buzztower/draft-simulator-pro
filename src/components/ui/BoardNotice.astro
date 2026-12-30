@@ -1,0 +1,15 @@
+---
+import type { SimProspect } from '@/lib/simulator/types';
+
+interface Props {
+  prospects: SimProspect[];
+}
+const waiting = Astro.props.prospects.some((prospect) => prospect.placeholder);
+---
+
+{waiting && (
+  <p class="border-amber text-label mb-8 max-w-prose border-l-3 pl-4">
+    The 2027 big board is not in yet, so prospects have placeholder names and team needs are
+    estimates. Picks, trades and grades all work.
+  </p>
+)}
