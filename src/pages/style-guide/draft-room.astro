@@ -1,0 +1,16 @@
+---
+import { DraftRoomPreview } from '@/components/islands/DraftRoomPreview';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const prerender = true;
+---
+
+<BaseLayout
+  title="Draft room preview | DraftSimulatorPro"
+  description="Full-screen layout preview of the draft room on sample data."
+  noindex
+  fullWidth
+>
+  <h1 class="sr-only">Draft room preview</h1>
+  <DraftRoomPreview client:load />
+</BaseLayout>

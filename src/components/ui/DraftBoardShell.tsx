@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react';
+
+export const DRAFT_VIEWS = ['Board', 'Prospects', 'My Picks', 'Trades'] as const;
+export type DraftView = (typeof DRAFT_VIEWS)[number];
+
+export interface DraftBoardShellProps {
+  /** Contents of the On the Clock bar: top of the room on desktop, pinned to the bottom on mobile. */
+  clockBar: ReactNode;
+  panels: Record<DraftView, ReactNode>;
+  /** The panel shown when there is only room for one. */
+  view: DraftView;
+  onViewChange: (view: DraftView) => void;
+}
+
+const placement: Record<DraftView, string> = {
+  Board: '@4xl:col-start-1 @4xl:row-span-2 @4xl:border-r',
+  Prospects: '@4xl:col-start-2 @4xl:row-span-2 @4xl:border-r',
+  'My Picks': '@4xl:col-start-3 @4xl:row-start-1 @4xl:border-b',
+  Trades: '@4xl:col-start-3 @4xl:row-start-2',
+};
+
+/**
+ * Fills its parent's height. Layout follows the width of the container, not the
+ * viewport: three columns from 56rem, otherwise one panel with a view switcher.
+ */
+export function DraftBoardShell({ clockBar, panels, view, onViewChange }: DraftBoardShellProps) {
+  return (
+    <div className="@container h-full bg-canvas">
+      <div className="flex h-full flex-col">
+        <section
+          aria-label="On the clock"
+          className="order-last border-t border-border-strong bg-surface px-4 py-3 @4xl:order-first @4xl:border-t-0 @4xl:border-b"
+        >
+          {clockBar}
+        </section>
+        <nav aria-label="Draft room views" className="border-b border-border @4xl:hidden">
+          <ul className="grid grid-cols-4">
+            {DRAFT_VIEWS.map((name) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-pressed={name === view}
+                  onClick={() => onViewChange(name)}
+                  className="min-h-12 w-full border-b-2 border-transparent text-label font-medium text-secondary -outline-offset-2! transition-colors hover:text-primary aria-pressed:border-emerald aria-pressed:text-primary"
+                >
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
+          {DRAFT_VIEWS.map((name) => (
+            <section
+              key={name}
+              aria-label={name}
+              tabIndex={0}
+              className={`relative h-full min-h-0 overflow-y-auto border-border p-4 -outline-offset-2! @4xl:block ${placement[name]} ${
+                name === view ? '' : 'hidden'
+              }`}
+            >
+              <h3 className="mb-3 hidden font-display text-heading font-semibold @4xl:block">
+                {name}
+              </h3>
+              {panels[name]}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

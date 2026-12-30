@@ -1,0 +1,30 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  note: string;
+  /** Puts the heading above the content instead of beside it. */
+  stacked?: boolean;
+}
+
+const { id, title, note, stacked = false } = Astro.props;
+---
+
+<section
+  id={id}
+  aria-labelledby={`${id}-title`}
+  class:list={[
+    'border-border grid gap-x-12 gap-y-8 border-t py-12 sm:py-16',
+    !stacked && 'lg:grid-cols-[15rem_minmax(0,1fr)]',
+  ]}
+>
+  <div>
+    <h2 id={`${id}-title`} class="font-display text-title font-semibold">
+      {title}
+    </h2>
+    <p class="text-secondary mt-3 max-w-prose">{note}</p>
+  </div>
+  <div class="min-w-0">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,428 @@
+---
+import { ClockDemo } from '@/components/islands/ClockDemo';
+import { DraftRoomPreview } from '@/components/islands/DraftRoomPreview';
+import Section from '@/components/style-guide/Section.astro';
+import Specimen from '@/components/style-guide/Specimen.astro';
+import { Button } from '@/components/ui/Button';
+import { ClockTimer } from '@/components/ui/ClockTimer';
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { PickCard } from '@/components/ui/PickCard';
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TradeBalanceMeter } from '@/components/ui/TradeBalanceMeter';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { contrastRatio, parseColorTokens } from '@/lib/contrast';
+import { GRADES, POSITIONS, positionUnit } from '@/lib/draft/display';
+import { SAMPLE_BREAKDOWN, SAMPLE_PICKS } from '@/lib/draft/sample';
+import { TEAMS } from '@/lib/draft/teams';
+import tokensCss from '@/styles/tokens.css?raw';
+
+export const prerender = true;
+
+const tokens = parseColorTokens(tokensCss);
+const onCanvas = (name: string) => contrastRatio(tokens[name]!, tokens.canvas!).toFixed(1);
+
+const backgrounds = [
+  ['canvas', 'Page'],
+  ['surface', 'Cards and bars'],
+  ['elevated', 'Badges, popovers'],
+  ['hover', 'Hovered controls'],
+  ['border', 'Hairlines'],
+  ['border-strong', 'Control edges'],
+];
+const foregrounds = [
+  ['primary', 'Main text'],
+  ['secondary', 'Supporting text'],
+  ['muted', 'Disabled only'],
+  ['emerald', 'On the clock, value, A'],
+  ['cyan', 'Links, focus, B'],
+  ['amber', 'Trades, alerts, C'],
+  ['red', 'Urgent, reach, D and F'],
+  ['offense', 'Offense pills'],
+  ['defense', 'Defense pills'],
+  ['special', 'Special teams pills'],
+];
+
+const type = [
+  ['font-display text-display font-bold', 'On the clock', 'Barlow Condensed 700, 72px'],
+  ['font-display text-title font-semibold', 'Round 2, pick 38', 'Barlow Condensed 600, 40px'],
+  ['font-display text-heading font-semibold', 'My picks', 'Barlow Condensed 600, 26px'],
+  ['text-body', 'Trade down six spots and still get your corner.', 'DM Sans 400, 16px'],
+  ['text-label font-semibold', 'Propose trade', 'DM Sans 600, 14px'],
+  ['font-mono text-3xl font-medium tabular-nums', '1:24', 'JetBrains Mono 500, 30px'],
+  ['font-mono text-data tabular-nums', '1000  640  38  2.06', 'JetBrains Mono 500, 13px'],
+] as const;
+
+const sections = [
+  ['color', 'Color'],
+  ['type', 'Type'],
+  ['buttons', 'Buttons'],
+  ['teams', 'Team badges'],
+  ['positions', 'Position pills'],
+  ['grades', 'Grade badges'],
+  ['picks', 'Pick cards'],
+  ['clock', 'Clock'],
+  ['trades', 'Trade balance'],
+  ['room', 'Draft room'],
+];
+
+const divisions = Map.groupBy(TEAMS, (team) => `${team.conference} ${team.division}`);
+const units = [
+  ['offense', 'Offense'],
+  ['defense', 'Defense'],
+  ['special', 'Special teams'],
+] as const;
+const picked = SAMPLE_PICKS[0]!;
+const reach = SAMPLE_PICKS[2]!;
+const value = {
+  overall: 38,
+  round: 2,
+  pickInRound: 6,
+  team: 'DET',
+  player: { name: 'Bartholomew Featherstone', position: 'IOL', school: 'Wisconsin', boardRank: 21 },
+} as const;
+---
+
+<BaseLayout
+  title="Style guide | DraftSimulatorPro"
+  description="Colors, type and components used across DraftSimulatorPro."
+  noindex
+>
+  <div class="grid gap-x-12 gap-y-6 py-12 sm:py-16 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <h1 class="font-display text-display font-bold">Style guide</h1>
+    <div class="self-end">
+      <p class="text-secondary max-w-prose text-lg">
+        Everything the draft room is built from. Players and trade values on this page are made up.
+      </p>
+      <nav aria-label="Sections" class="mt-3">
+        <ul class="-mx-2 flex flex-wrap">
+          {sections.map(([id, label]) => (
+            <li>
+              <a
+                href={`#${id}`}
+                class="text-cyan text-label inline-flex min-h-11 min-w-11 items-center px-2 font-medium underline decoration-1 underline-offset-4 hover:decoration-2"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <Section
+    id="color"
+    title="Color"
+    note="Accents always mean something: a pick, a trade, a warning or a link. Ratios are contrast against the page, and text needs 4.5."
+  >
+    <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+      {backgrounds.map(([name, role]) => (
+        <li>
+          <div
+            class="border-border-strong h-20 border"
+            style={`background-color: var(--color-${name})`}
+          />
+          <p class="mt-2 font-semibold">{name}</p>
+          <p class="text-secondary text-data font-mono">{tokens[name!]}</p>
+          <p class="text-secondary text-label mb-5">{role}</p>
+        </li>
+      ))}
+    </ul>
+    <ul class="border-border mt-4 grid gap-x-12 border-t sm:grid-cols-2">
+      {foregrounds.map(([name, role]) => (
+        <li class="border-border grid grid-cols-[1.25rem_5.5rem_1fr_auto] items-center gap-3 border-b py-3">
+          <span class="size-5" style={`background-color: var(--color-${name})`} />
+          <span class="font-semibold">{name}</span>
+          <span class="text-secondary text-label">{role}</span>
+          <span class="text-data font-mono tabular-nums">{onCanvas(name!)}</span>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section
+    id="type"
+    title="Type"
+    note="Barlow Condensed for headings, pick numbers and grades. DM Sans for everything you read. JetBrains Mono for numbers that change or line up."
+  >
+    <ul>
+      {type.map(([style, sample, spec]) => (
+        <li class="border-border grid items-baseline gap-x-8 gap-y-1 border-b py-4 first:pt-0 sm:grid-cols-[minmax(0,1fr)_15rem]">
+          <span class={style}>{sample}</span>
+          <span class="text-secondary text-label">{spec}</span>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section
+    id="buttons"
+    title="Buttons"
+    note="One green button per view, for the pick itself. Amber is only for trades."
+  >
+    <div class="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
+      <Specimen label="Default">
+        <div class="flex flex-wrap gap-2">
+          <Button variant="primary">Draft Hale</Button>
+          <Button variant="secondary">Sim to next pick</Button>
+          <Button variant="trade">Propose trade</Button>
+          <Button variant="quiet">Reset</Button>
+        </div>
+      </Specimen>
+      <Specimen label="Hover">
+        <div class="flex flex-wrap gap-2">
+          <Button variant="primary" data-preview="hover">
+            Draft Hale
+          </Button>
+          <Button variant="secondary" data-preview="hover">
+            Sim to next pick
+          </Button>
+          <Button variant="trade" data-preview="hover">
+            Propose trade
+          </Button>
+          <Button variant="quiet" data-preview="hover">
+            Reset
+          </Button>
+        </div>
+      </Specimen>
+      <Specimen label="Focus">
+        <div class="flex flex-wrap gap-3">
+          <Button variant="primary" data-preview="focus">
+            Draft Hale
+          </Button>
+          <Button variant="secondary" data-preview="focus">
+            Sim to next pick
+          </Button>
+          <Button variant="trade" data-preview="focus">
+            Propose trade
+          </Button>
+          <Button variant="quiet" data-preview="focus">
+            Reset
+          </Button>
+        </div>
+      </Specimen>
+      <Specimen label="Disabled">
+        <div class="flex flex-wrap gap-2">
+          <Button variant="primary" disabled>
+            Draft Hale
+          </Button>
+          <Button variant="secondary" disabled>
+            Sim to next pick
+          </Button>
+          <Button variant="trade" disabled>
+            Propose trade
+          </Button>
+          <Button variant="quiet" disabled>
+            Reset
+          </Button>
+        </div>
+      </Specimen>
+    </div>
+  </Section>
+
+  <Section
+    id="teams"
+    title="Team badges"
+    note="Code, name and a 3px strip. Strip hues are grouped by division and are not club colors."
+  >
+    <div class="grid gap-x-8 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
+      {[...divisions].map(([division, teams]) => (
+        <div>
+          <h3 class="text-label mb-3 font-semibold">{division}</h3>
+          <ul class="grid gap-2">
+            {teams.map((team) => (
+              <li>
+                <TeamBadge code={team.code} showName />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section
+    id="positions"
+    title="Position pills"
+    note="Colored by unit, in softer hues than the accents so a position never looks like a warning."
+  >
+    <div class="flex flex-wrap gap-x-14 gap-y-8">
+      {units.map(([unit, label]) => (
+        <Specimen label={label}>
+          <div class="flex flex-wrap gap-2">
+            {POSITIONS.filter((position) => positionUnit(position) === unit).map((position) => (
+              <PositionPill position={position} />
+            ))}
+          </div>
+        </Specimen>
+      ))}
+    </div>
+  </Section>
+
+  <Section
+    id="grades"
+    title="Grade badges"
+    note="A stamp with two cut corners. When a breakdown exists the stamp is a button that opens it."
+  >
+    <div class="grid gap-10">
+      <Specimen label="Full scale">
+        <div class="flex flex-wrap gap-2">
+          {GRADES.map((grade) => (
+            <GradeBadge grade={grade} />
+          ))}
+        </div>
+      </Specimen>
+      <div class="flex flex-wrap gap-x-12 gap-y-8">
+        <Specimen label="Large, opens breakdown">
+          <GradeBadge grade="A-" size="lg" id="grade-default" breakdown={SAMPLE_BREAKDOWN} />
+        </Specimen>
+        <Specimen label="Hover">
+          <GradeBadge
+            grade="B+"
+            size="lg"
+            id="grade-hover"
+            breakdown={SAMPLE_BREAKDOWN}
+            preview="hover"
+          />
+        </Specimen>
+        <Specimen label="Focus">
+          <GradeBadge
+            grade="C"
+            size="lg"
+            id="grade-focus"
+            breakdown={SAMPLE_BREAKDOWN}
+            preview="focus"
+          />
+        </Specimen>
+      </div>
+    </div>
+  </Section>
+
+  <Section
+    id="picks"
+    title="Pick cards"
+    note="Value compares the pick number with the player's board rank. Within two spots counts as on board."
+  >
+    <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+      <Specimen label="Picked, on board">
+        <PickCard {...picked} />
+      </Specimen>
+      <Specimen label="Picked, value, long name">
+        <PickCard {...value} />
+      </Specimen>
+      <Specimen label="Picked, reach">
+        <PickCard {...reach} />
+      </Specimen>
+      <Specimen label="On the clock">
+        <PickCard overall={6} round={1} pickInRound={6} team="DET" onTheClock />
+      </Specimen>
+      <Specimen label="Upcoming">
+        <PickCard overall={7} round={1} pickInRound={7} team="ARI" />
+      </Specimen>
+      <Specimen label="Linked">
+        <PickCard {...picked} href="#picks" />
+      </Specimen>
+      <Specimen label="Linked, hover">
+        <PickCard {...picked} href="#picks" preview="hover" />
+      </Specimen>
+      <Specimen label="Linked, focus">
+        <PickCard {...picked} href="#picks" preview="focus" />
+      </Specimen>
+    </div>
+  </Section>
+
+  <Section
+    id="clock"
+    title="Clock"
+    note="Turns amber under 20 seconds and red under 10, with a spoken notice at each change."
+  >
+    <div class="grid gap-10">
+      <div class="flex flex-wrap gap-x-12 gap-y-8">
+        <Specimen label="Default">
+          <div class="w-36">
+            <ClockTimer seconds={84} total={120} />
+          </div>
+        </Specimen>
+        <Specimen label="Under 20 seconds">
+          <div class="w-36">
+            <ClockTimer seconds={17} total={120} />
+          </div>
+        </Specimen>
+        <Specimen label="Urgent">
+          <div class="w-36">
+            <ClockTimer seconds={8} total={120} />
+          </div>
+        </Specimen>
+        <Specimen label="Paused">
+          <div class="w-36">
+            <ClockTimer seconds={52} total={120} paused />
+          </div>
+        </Specimen>
+        <Specimen label="Expired">
+          <div class="w-36">
+            <ClockTimer seconds={0} total={120} />
+          </div>
+        </Specimen>
+        <Specimen label="Slow draft">
+          <div class="w-36">
+            <ClockTimer seconds={20700} total={28800} />
+          </div>
+        </Specimen>
+      </div>
+      <Specimen label="Live, 25 seconds">
+        <ClockDemo client:visible />
+      </Specimen>
+    </div>
+  </Section>
+
+  <Section
+    id="trades"
+    title="Trade balance"
+    note="The bar grows from midfield toward the side that comes out ahead. The shaded band is close enough to call even."
+  >
+    <div class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
+      <Specimen label="You gain">
+        <TradeBalanceMeter youSend={640} youGet={910} />
+      </Specimen>
+      <Specimen label="You lose">
+        <TradeBalanceMeter youSend={640} youGet={415} />
+      </Specimen>
+      <Specimen label="Even">
+        <TradeBalanceMeter youSend={640} youGet={625} />
+      </Specimen>
+      <Specimen label="Empty">
+        <TradeBalanceMeter youSend={0} youGet={0} />
+      </Specimen>
+    </div>
+  </Section>
+
+  <Section
+    id="room"
+    title="Draft room"
+    note="One component, two layouts. It switches between three columns and a single panel by the width of its container."
+    stacked
+  >
+    <div class="grid gap-12">
+      <div class="hidden lg:block">
+        <Specimen label="Desktop, three columns">
+          <div class="border-border-strong h-190 border">
+            <DraftRoomPreview client:visible />
+          </div>
+        </Specimen>
+      </div>
+      <Specimen label="Mobile, 390px">
+        <div class="grid gap-5 lg:grid-cols-3">
+          <div class="border-border-strong -mx-5 h-190 border-y sm:mx-0 sm:max-w-[392px] sm:border-x">
+            <DraftRoomPreview client:visible />
+          </div>
+          {(['Board', 'Trades'] as const).map((view) => (
+            <div class="border-border-strong hidden h-190 max-w-[392px] border lg:block">
+              <DraftRoomPreview initialView={view} client:visible />
+            </div>
+          ))}
+        </div>
+      </Specimen>
+    </div>
+  </Section>
+</BaseLayout>

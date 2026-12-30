@@ -1,0 +1,8 @@
+---
+const { label } = Astro.props as { label: string };
+---
+
+<div class="min-w-0">
+  <p class="text-secondary text-label mb-2.5">{label}</p>
+  <slot />
+</div>
