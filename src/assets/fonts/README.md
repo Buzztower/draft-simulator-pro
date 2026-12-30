@@ -1,0 +1,1 @@
+Barlow Condensed, DM Sans and JetBrains Mono, unpacked from the `@fontsource` packages by `scripts/build-og-fonts.py` for the share cards. All three are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/).

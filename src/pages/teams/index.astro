@@ -1,0 +1,57 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import PageHeader from '@/components/content/PageHeader.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { TEAMS } from '@/lib/draft/teams';
+import { DRAFT_YEAR } from '@/lib/draft/year';
+import { loadDraftOrder } from '@/lib/order/load';
+import { breadcrumbs, teamPath } from '@/lib/seo';
+
+const { slots } = await loadDraftOrder();
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+
+const divisions = [...Map.groupBy(TEAMS, (team) => `${team.conference} ${team.division}`)];
+---
+
+<BaseLayout
+  title={`${DRAFT_YEAR} draft picks and needs for all 32 teams | DraftSimulatorPro`}
+  description={`Every NFL team's ${DRAFT_YEAR} draft picks, trades and biggest needs, with a mock draft for each.`}
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['Teams', '/teams'],
+  ])}
+>
+  <PageHeader title="Every team's draft">
+    <p>Picks, trades and needs for {DRAFT_YEAR}. Choose a team.</p>
+  </PageHeader>
+  <div class="grid gap-x-8 gap-y-8 pb-16 sm:grid-cols-2 lg:grid-cols-4">
+    {divisions.map(([division, teams]) => (
+      <section aria-label={division}>
+        <h2 class="text-label text-secondary mb-2 font-medium">{division}</h2>
+        <ul class="grid gap-1.5">
+          {teams.map((team) => {
+            const own = slots.filter((slot) => slot.team === team.code);
+            return (
+              <li>
+                <a
+                  href={teamPath(team)}
+                  class="bg-surface hover:bg-hover flex min-h-16 items-center gap-3 border-l-3 px-3 transition-colors"
+                  style={`border-left-color: ${team.accent}`}
+                >
+                  <span class="font-display w-16 text-4xl leading-none font-bold">{team.code}</span>
+                  <span class="min-w-0">
+                    <span class="block truncate font-medium">{team.name}</span>
+                    <span class="text-label text-secondary block">
+                      {own.length} {own.length === 1 ? 'pick' : 'picks'}
+                      {own[0] && `, first at ${own[0].overall}`}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

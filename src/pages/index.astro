@@ -1,4 +1,5 @@
 ---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
 import { GradeBadge } from '@/components/ui/GradeBadge';
 import { PickCard } from '@/components/ui/PickCard';
 import { TeamTile, teamTileClass } from '@/components/ui/TeamTile';
@@ -6,6 +7,7 @@ import { TradeBalanceMeter } from '@/components/ui/TradeBalanceMeter';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SAMPLE_BREAKDOWN, SAMPLE_PICKS } from '@/lib/draft/sample';
 import { TEAMS } from '@/lib/draft/teams';
+import { webApplication } from '@/lib/seo';
 
 export const prerender = true;
 
@@ -15,6 +17,7 @@ const divisions = Map.groupBy(TEAMS, (team) => `${team.conference} ${team.divisi
 <BaseLayout
   title="DraftSimulatorPro: NFL mock draft simulator"
   description="Run your team's draft, trade picks, and get graded on every call. A free mock draft simulator for the 2027 NFL Draft."
+  jsonLd={webApplication(PUBLIC_SITE_URL)}
 >
   <section class="py-10 sm:py-14" aria-labelledby="pick-team">
     <div class="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_24rem]">

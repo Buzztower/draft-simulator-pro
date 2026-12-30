@@ -41,6 +41,40 @@ async function checkPage(page: Page, name: string, project: string, fullPage = f
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 }
 
+/** On a saved mock: the share buttons, the link preview and the card it points to. */
+async function checkSharing(page: Page) {
+  const slug = new URL(page.url()).pathname.split('/').at(-1);
+  const share = page.getByRole('region', { name: 'Share this mock' });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+
+  await share.getByRole('button', { name: 'Copy link' }).click();
+  await expect(share.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await clipboard()).toMatch(new RegExp(`^https?://.+/mock/${slug}$`));
+  await share.getByRole('button', { name: 'Copy Reddit table' }).click();
+  await expect(share.getByRole('button', { name: 'Table copied' })).toBeVisible();
+  expect(await clipboard()).toContain('|Pick|Player|Pos|School|Value|Grade|');
+  const post = new URL(
+    (await share.getByRole('link', { name: 'Share on X' }).getAttribute('href'))!,
+  );
+  expect(post.searchParams.get('text')).toMatch(/on my Lions 2027 mock draft/);
+  expect(post.searchParams.get('url')).toContain(`/mock/${slug}`);
+
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(new URL(image!).pathname).toBe(`/api/og/mock/${slug}.png`);
+  const card = await page.request.get(`/api/og/mock/${slug}.png`);
+  expect(card.headers()['content-type']).toBe('image/png');
+  const png = await card.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  await expect(async () => {
+    const done = await share.getByRole('img').evaluate((img: HTMLImageElement) => {
+      img.scrollIntoView();
+      return img.complete && img.naturalWidth;
+    });
+    expect(done).toBe(1200);
+  }).toPass();
+}
+
 test('setup builds the draft', async ({ page }, { project }) => {
   await openRoom(page, '/simulator');
   await expect(page.getByRole('button', { name: 'Choose a team to start' })).toBeDisabled();
@@ -84,8 +118,8 @@ test('three rounds with a trade, through to the report', async ({ page }, { proj
 
   if (canSave) {
     await expect(page).toHaveURL(/\/mock\/[A-Za-z0-9_-]{10}$/);
-    await expect(page.getByRole('button', { name: 'Share mock' })).toBeVisible();
     await expect(page.locator('astro-island')).toHaveCount(0);
+    await checkSharing(page);
   } else {
     await expect(page.getByRole('alert')).toContainText('Saving mocks is not set up yet');
   }

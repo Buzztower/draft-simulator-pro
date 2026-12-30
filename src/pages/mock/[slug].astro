@@ -1,15 +1,19 @@
 ---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import ShareMock from '@/components/share/ShareMock.astro';
 import { MockReportView } from '@/components/ui/MockReportView';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { getTeam } from '@/lib/draft/teams';
+import { canonicalUrl } from '@/lib/seo';
+import { shareDescription, shareTitle } from '@/lib/share';
 import { loadSharedMock } from '@/lib/simulator/mocks';
 import { settingsQuery } from '@/lib/simulator/settings';
 
 const mock = await loadSharedMock(Astro.params.slug ?? '');
 if (!mock) Astro.response.status = 404;
 
-const teams = mock?.report.teams ?? [];
-const who = teams.length === 1 ? getTeam(teams[0]!).name : `${teams.length}-team`;
+const url = canonicalUrl(Astro.url.pathname, PUBLIC_SITE_URL);
+const card = `/api/og/mock/${Astro.params.slug}.png`;
+const title = mock ? shareTitle(mock.report) : 'Mock not found';
 const again = mock
   ? `/simulator/draft?${settingsQuery({ ...mock.settings, seed: undefined })}`
   : '';
@@ -18,33 +22,32 @@ const link =
 ---
 
 <BaseLayout
-  title={
-    mock
-      ? `${who} ${mock.report.draftYear} mock draft${mock.report.overall ? `, grade ${mock.report.overall.letter}` : ''} | DraftSimulatorPro`
-      : 'Mock not found | DraftSimulatorPro'
-  }
-  description="A 2027 NFL mock draft, graded pick by pick."
+  title={`${title} | DraftSimulatorPro`}
+  description={mock ? shareDescription(mock.report) : 'We could not find that mock draft.'}
+  share={mock ? { title, image: { path: card, alt: `${title}, with the picks` } } : undefined}
   noindex
 >
   <div class="py-8 sm:py-12">
     {mock ? (
-      <MockReportView report={mock.report}>
-        <div slot="actions" class="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button
-            type="button"
-            id="share"
-            class={`${link} bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary cursor-pointer`}
-          >
-            Share mock
-          </button>
-          <a
-            href={again}
-            class={`${link} bg-elevated border-border-strong hover:bg-hover hover:border-secondary`}
-          >
-            Run it back
-          </a>
-        </div>
-      </MockReportView>
+      <Fragment>
+        <MockReportView report={mock.report}>
+          <div slot="actions" class="flex w-full flex-wrap gap-2 sm:w-auto">
+            <a
+              href="#share-heading"
+              class={`${link} bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary`}
+            >
+              Share mock
+            </a>
+            <a
+              href={again}
+              class={`${link} bg-elevated border-border-strong hover:bg-hover hover:border-secondary`}
+            >
+              Run it back
+            </a>
+          </div>
+        </MockReportView>
+        <ShareMock report={mock.report} url={url} image={card} />
+      </Fragment>
     ) : (
       <div class="py-10">
         <h1 class="font-display text-title font-bold">We could not find that mock</h1>
@@ -61,21 +64,3 @@ const link =
     )}
   </div>
 </BaseLayout>
-
-<script>
-  const button = document.querySelector<HTMLButtonElement>('#share');
-  button?.addEventListener('click', async () => {
-    const url = location.origin + location.pathname;
-    // Phones get their share sheet. Elsewhere the link is copied.
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title: document.title, url }).catch(() => {});
-      return;
-    }
-    const copied = await navigator.clipboard.writeText(url).then(
-      () => true,
-      () => false,
-    );
-    button.textContent = copied ? 'Link copied' : 'Copy the link from the address bar';
-    setTimeout(() => (button.textContent = 'Share mock'), 2500);
-  });
-</script>

@@ -1,0 +1,75 @@
+---
+import { PUBLIC_PLAUSIBLE_DOMAIN } from 'astro:env/client';
+import Contact from '@/components/content/Contact.astro';
+import PageHeader from '@/components/content/PageHeader.astro';
+import Prose from '@/components/content/Prose.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+---
+
+<BaseLayout
+  title="Privacy | DraftSimulatorPro"
+  description="What DraftSimulatorPro stores when you run a mock draft, who processes it, and what it does not collect."
+>
+  <PageHeader title="Privacy">
+    <p>Last updated December 30, 2026.</p>
+  </PageHeader>
+  <Prose>
+    <p>
+      You can run a mock draft without giving us your name or email. We do not sell data, show ads
+      or track you on other sites.
+    </p>
+
+    <h2>What we store</h2>
+    <ul>
+      <li>
+        <strong>Finished mocks.</strong> Your teams, settings, picks, trades and grade are saved so
+        the mock has a page you can share. Anyone with its link can open it. We ask search engines
+        not to list it.
+      </li>
+      <li>
+        <strong>A guest session.</strong> When a mock is saved, we create an anonymous guest account
+        for your browser and keep it signed in with a cookie. It has no name or email attached.
+      </li>
+      <li>
+        <strong>A draft in progress.</strong> This stays in your browser's storage so a reload does
+        not lose it. It is removed when the mock is saved.
+      </li>
+      {PUBLIC_PLAUSIBLE_DOMAIN && (
+        <li>
+          <strong>Counts of what people do.</strong> We count mocks started, finished and shared,
+          and trades made, using Plausible Analytics. It sets no cookies. We do not send it the link
+          to your mock.
+        </li>
+      )}
+    </ul>
+
+    <h2>Who processes it</h2>
+    <ul>
+      <li>
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> hosts the site and sees
+        each request, including your IP address.
+      </li>
+      <li>
+        <a href="https://supabase.com/privacy">Supabase</a> stores mocks and guest sessions.
+      </li>
+      {PUBLIC_PLAUSIBLE_DOMAIN && (
+        <li>
+          <a href="https://plausible.io/data-policy">Plausible</a> receives the counts above.
+        </li>
+      )}
+    </ul>
+    <p>Sharing to X or Reddit takes you to their sites, where their own policies apply.</p>
+
+    <h2>Your choices</h2>
+    <p>
+      Clearing this site's cookies and storage ends the guest session and deletes any draft in
+      progress from your browser. Mocks you already saved stay online.
+    </p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, we will update this page and the date at the top.</p>
+    <Contact />
+  </Prose>
+</BaseLayout>

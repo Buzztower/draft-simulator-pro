@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { chooseCpuPick } from '@/lib/engine/cpuDraft';
 import { incomingOffer } from '@/lib/engine/cpuTrade';
 import {
@@ -120,6 +121,10 @@ export function useMockDraft(
     const timer = setTimeout(() => {
       const saved = readSaved(config, draftKey);
       if (saved && saved.picks.length > 0) dispatch({ type: 'restore', draft: saved });
+      else {
+        const rounds = config.slots.at(-1)?.round ?? 0;
+        track('mock_started', { teams: config.userTeams.length, rounds });
+      }
       setReady(true);
     });
     return () => clearTimeout(timer);

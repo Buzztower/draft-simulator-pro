@@ -14,6 +14,7 @@ import { DraftBoardShell, type DraftView } from '@/components/ui/DraftBoardShell
 import { PickCard } from '@/components/ui/PickCard';
 import { PositionPill } from '@/components/ui/PositionPill';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { track } from '@/lib/analytics';
 import type { Position } from '@/lib/draft/display';
 import { NEED_LABELS } from '@/lib/draft/needs';
 import { getTeam, TEAMS } from '@/lib/draft/teams';
@@ -149,6 +150,7 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
   }, [slot, canTrade, draft, settings.teams, team, nextUserPick, usersTurn]);
   const makeTrade = (proposal: TradeProposal) => {
     dispatch({ type: 'trade', proposal });
+    track('trade_completed', { source: proposal === offer ? 'offer' : 'proposal' });
     setTrading(null);
     const got = proposal.cpuSends.map((asset) => assetLabel(asset, proposal.cpuTeam)).join(', ');
     setTradeNews(`Trade done with ${proposal.cpuTeam}. You get ${got}.`);

@@ -1,0 +1,91 @@
+---
+import type { MockReport } from '@/lib/simulator/report';
+import { redditTable, xPostUrl } from '@/lib/share';
+
+interface Props {
+  report: MockReport;
+  /** Absolute address of the mock. */
+  url: string;
+  /** Path of its share card. */
+  image: string;
+}
+
+const { report, url, image } = Astro.props;
+const table = redditTable(report, url);
+const button =
+  'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-sm border px-4 text-label font-semibold transition-colors bg-elevated border-border-strong hover:bg-hover hover:border-secondary';
+---
+
+<section class="mt-10" aria-labelledby="share-heading" data-share>
+  <h2 id="share-heading" class="font-display text-heading font-semibold">
+    Share this mock
+  </h2>
+  <div class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
+    <img
+      src={image}
+      alt="The card people see when you post the link"
+      width="1200"
+      height="630"
+      loading="lazy"
+      class="border-border h-auto w-full border"
+    />
+    <div>
+      <div class="grid gap-2 sm:flex sm:flex-wrap">
+        <button type="button" class={button} data-copy={url} data-done="Link copied">
+          Copy link
+        </button>
+        <a class={button} href={xPostUrl(report, url)} target="_blank" rel="noopener" data-share-x>
+          Share on X
+        </a>
+        <button type="button" class={button} data-copy={table} data-done="Table copied">
+          Copy Reddit table
+        </button>
+      </div>
+      <p class="text-label text-secondary mt-3 max-w-prose">
+        Anyone with the link can see this mock. For Reddit, paste the table with the editor in
+        Markdown mode.
+      </p>
+      <p class="sr-only" aria-live="polite" data-status></p>
+      <label class="text-label mt-4 block" data-manual hidden>
+        <span class="text-secondary mb-1.5 block">
+          Your browser blocked copying. Copy this instead:
+        </span>
+        <textarea
+          readonly
+          rows="5"
+          class="bg-surface border-border-strong text-data block w-full rounded-sm border p-3 font-mono"
+        ></textarea>
+      </label>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { track } from '@/lib/analytics';
+
+  const root = document.querySelector<HTMLElement>('[data-share]')!;
+  const status = root.querySelector<HTMLElement>('[data-status]')!;
+  const manual = root.querySelector<HTMLElement>('[data-manual]')!;
+
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const label = button.textContent!;
+    const { copy = '', done = '' } = button.dataset;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(copy);
+        manual.hidden = true;
+        button.textContent = status.textContent = done;
+        setTimeout(() => (button.textContent = label), 2500);
+      } catch {
+        const box = manual.querySelector('textarea')!;
+        manual.hidden = false;
+        box.value = copy;
+        box.select();
+      }
+      track('mock_shared', { method: copy.startsWith('http') ? 'link' : 'reddit' });
+    });
+  }
+  root
+    .querySelector('[data-share-x]')!
+    .addEventListener('click', () => track('mock_shared', { method: 'x' }));
+</script>

@@ -1,0 +1,85 @@
+---
+import { DEFAULT_PICK_VALUES, LAST_PICK, pickValue } from '@/lib/engine/tradeCurve';
+
+interface Props {
+  /** Drawn at its real size, so labels stay readable: one for phones, one for wider screens. */
+  size: 'phone' | 'wide';
+}
+const phone = Astro.props.size === 'phone';
+const W = phone ? 350 : 720;
+const H = phone ? 260 : 300;
+const M = { top: 24, right: 14, bottom: 40, left: 48 };
+const x = (pick: number) => M.left + ((pick - 1) / (LAST_PICK - 1)) * (W - M.left - M.right);
+const y = (value: number) => M.top + (1 - value / 1000) * (H - M.top - M.bottom);
+const line = DEFAULT_PICK_VALUES.map(
+  (value, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(value).toFixed(1)}`,
+).join('');
+// First pick of a few rounds, spaced so their labels never touch.
+const marks = [1, 33, 65, 129, 193];
+const ticks = phone ? [1, 65, 129, 193, 262] : [1, 33, 65, 97, 129, 161, 193, 225, 262];
+---
+
+<figure class:list={['mt-6 max-w-3xl', phone ? 'sm:hidden' : 'hidden sm:block']}>
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    class="font-mono w-full"
+    role="img"
+    aria-label="Line chart of pick value. It falls steeply through round 1, then flattens. The table below has the numbers."
+  >
+    {[0, 250, 500, 750, 1000].map((tick) => (
+      <>
+        <line x1={M.left} x2={W - M.right} y1={y(tick)} y2={y(tick)} stroke="var(--color-border)" />
+        <text
+          x={M.left - 10}
+          y={y(tick) + 4}
+          text-anchor="end"
+          font-size="12"
+          fill="var(--color-secondary)"
+        >
+          {tick.toLocaleString('en-US')}
+        </text>
+      </>
+    ))}
+    {ticks.map((tick) => (
+      <text
+        x={x(tick)}
+        y={H - 16}
+        text-anchor="middle"
+        font-size="12"
+        fill="var(--color-secondary)"
+      >
+        {tick}
+      </text>
+    ))}
+    <path
+      d={line}
+      fill="none"
+      stroke="var(--color-cyan)"
+      stroke-width="2"
+      stroke-linejoin="round"
+    />
+    {marks.map((pick) => (
+      <>
+        <circle
+          cx={x(pick)}
+          cy={y(pickValue(pick))}
+          r="5"
+          fill="var(--color-cyan)"
+          stroke="var(--color-canvas)"
+          stroke-width="2"
+        />
+        <text
+          x={x(pick) + 10}
+          y={y(pickValue(pick)) - 8}
+          font-size="13"
+          fill="var(--color-primary)"
+        >
+          {Math.round(pickValue(pick)).toLocaleString('en-US')}
+        </text>
+      </>
+    ))}
+  </svg>
+  <figcaption class="text-label text-secondary">
+    Points by overall pick, 1 to {LAST_PICK}.
+  </figcaption>
+</figure>

@@ -1,0 +1,66 @@
+---
+import Contact from '@/components/content/Contact.astro';
+import PageHeader from '@/components/content/PageHeader.astro';
+import Prose from '@/components/content/Prose.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DISCLAIMER } from '@/lib/site';
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+---
+
+<BaseLayout
+  title="About | DraftSimulatorPro"
+  description="What DraftSimulatorPro is, where its data comes from, and who it is not affiliated with."
+>
+  <PageHeader title="About">
+    <p>A mock draft simulator for people who want to run the whole draft, trades included.</p>
+  </PageHeader>
+  <Prose>
+    <p>
+      Pick any team or several, make the picks, trade with the CPU teams and get a grade at the end.
+      It is free and needs no account. <a href="/methodology">How it works</a> explains the math.
+    </p>
+
+    <h2 id="data">Where the data comes from</h2>
+    <dl>
+      <dt>
+        <strong>Games, draft history, snap counts and combine results</strong>
+      </dt>
+      <dd>
+        <a href="https://github.com/nflverse">nflverse</a>, licensed under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We compute the draft
+        order, pick values and team needs from it, so those are our work and not nflverse's.
+      </dd>
+      <dt class="mt-4">
+        <strong>College stats</strong>
+      </dt>
+      <dd>
+        <a href="https://collegefootballdata.com/">CollegeFootballData.com</a>.
+      </dd>
+      <dt class="mt-4">
+        <strong>General manager history</strong>
+      </dt>
+      <dd>
+        <a href="https://en.wikipedia.org/">Wikipedia</a>, licensed under
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> and checked
+        against team announcements.
+      </dd>
+      <dt class="mt-4">
+        <strong>Traded picks</strong>
+      </dt>
+      <dd>nflverse's trade records, plus trades we enter by hand.</dd>
+      <dt class="mt-4">
+        <strong>Prospect rankings and cap space</strong>
+      </dt>
+      <dd>Entered by us.</dd>
+    </dl>
+
+    <h2 id="affiliation">Not affiliated with the league</h2>
+    <p>{DISCLAIMER}</p>
+    <p>
+      Team names are used only to say which team is which. We do not use team logos, uniforms or
+      player photos.
+    </p>
+    <Contact />
+  </Prose>
+</BaseLayout>

@@ -1,0 +1,194 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import CurveChart from '@/components/content/CurveChart.astro';
+import PageHeader from '@/components/content/PageHeader.astro';
+import Prose from '@/components/content/Prose.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DRAFT_YEAR } from '@/lib/draft/year';
+import { CUTOFFS, WEIGHTS } from '@/lib/engine/gradeMock';
+import { CURVE_VERSION, futurePickValue, pickValue } from '@/lib/engine/tradeCurve';
+import { breadcrumbs } from '@/lib/seo';
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+
+const samples = [1, 5, 10, 20, 32, 50, 64, 100, 150, 200, 262];
+const points = (value: number) => Math.round(value).toLocaleString('en-US');
+---
+
+<BaseLayout
+  title="How our trade values, CPU teams and grades work | DraftSimulatorPro"
+  description="The math behind every mock: a draft pick value curve built from what players went on to do, how CPU teams pick and trade, and how your grade adds up."
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['Methodology', '/methodology'],
+  ])}
+>
+  <PageHeader title="How it works">
+    <p>
+      Where pick values, CPU decisions and grades come from, including the parts that are judgment
+      calls.
+    </p>
+  </PageHeader>
+  <Prose>
+    <h2 id="curve" style="margin-top: 1rem">
+      What a pick is worth
+    </h2>
+    <p>
+      Our values come from what drafted players went on to do. We took every pick from the 2007 to
+      2023 drafts, scored each player's career, and averaged the scores at each pick number.
+    </p>
+    <p>A player's score has three parts:</p>
+    <ul>
+      <li>
+        <strong>60%</strong> career value, using the weighted approximate value (w_av) in the
+        nflverse data.
+      </li>
+      <li>
+        <strong>25%</strong> playing time: the share of the team's snaps over a player's first three
+        seasons. Snap counts start in 2012, so earlier drafts do not count toward this part.
+      </li>
+      <li>
+        <strong>15%</strong> honors: Pro Bowls and All-Pro selections.
+      </li>
+    </ul>
+    <p>
+      We then fit one smooth curve through those averages and scale it so the first pick is worth
+      1,000 points and pick 262 is worth 5.
+    </p>
+    <CurveChart size="phone" />
+    <CurveChart size="wide" />
+    <table class="mt-6 w-full max-w-sm text-left">
+      <caption class="sr-only">Value of selected picks</caption>
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class="py-2 font-medium">
+            Pick
+          </th>
+          <th scope="col" class="py-2 text-right font-medium">
+            Points
+          </th>
+        </tr>
+      </thead>
+      <tbody class="text-data font-mono tabular-nums">
+        {samples.map((pick) => (
+          <tr class="border-border border-b">
+            <td class="py-2">{pick}</td>
+            <td class="py-2 text-right">{points(pickValue(pick))}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      The curve is flatter than the charts most fans know. Teams have long paid more for early picks
+      than the players taken there have returned, and we measure the return.
+    </p>
+    <p>
+      A pick in a later draft counts as the middle of its round, one round lower for each year you
+      wait. A {DRAFT_YEAR + 1} first is worth {points(futurePickValue(1, 1))} points, the same as a
+      pick in the middle of round 2 this year.
+    </p>
+
+    <h2 id="order">The draft order</h2>
+    <p>
+      We rebuild the order from game results, using the league's rules: record first, then strength
+      of schedule, then the division and conference tiebreakers. Until the season ends it is a
+      projection. See <a href="/draft-order">the current order</a>.
+    </p>
+
+    <h2 id="cpu">How CPU teams pick</h2>
+    <p>
+      When a CPU team is on the clock, it scores every available player. The score starts with what
+      the player's rank on our board is worth on the curve, then adjusts for:
+    </p>
+    <ul>
+      <li>how badly the team needs the position, counting players it already drafted;</li>
+      <li>
+        the position itself in rounds 1 and 2, where quarterbacks, tackles and pass rushers go
+        earlier;
+      </li>
+      <li>luck, which the Chaos setting makes larger or smaller.</li>
+    </ul>
+    <p>
+      The highest score wins. A team will not reach past a set distance down the board or stack one
+      position, and kickers, punters and long snappers wait until round 5.
+    </p>
+
+    <h2 id="trades">How CPU teams trade</h2>
+    <p>CPU teams use the same curve, with three house rules on top:</p>
+    <ul>
+      <li>
+        Extra picks in a package count for less, so a pile of late picks cannot buy an early one.
+      </li>
+      <li>Picks in the top ten cost more than their points.</li>
+      <li>The best pick coming back has to be close enough to the best pick going out.</li>
+    </ul>
+    <p>
+      A team moving up for a player it needs will overpay by up to 12%, the most for a quarterback.
+      The house rules are our judgment, not something we measured.
+    </p>
+
+    <h2 id="grades">How your grade adds up</h2>
+    <ul>
+      <li>
+        <strong>Board value, {WEIGHTS.board}%.</strong> Where you took each player against our rank.
+        We compare ratios, so ten spots early matters far more at pick 5 than at pick 200.
+      </li>
+      <li>
+        <strong>Team need, {WEIGHTS.need}%.</strong> How much your team needed the position when you
+        made the pick.
+      </li>
+      <li>
+        <strong>Positional value, {WEIGHTS.position}%.</strong> Early picks at quarterback, tackle,
+        edge rusher, cornerback and receiver score highest.
+      </li>
+      <li>
+        <strong>Trades, {WEIGHTS.trades}%.</strong> The points you gained or lost on the curve. No
+        trades scores 75.
+      </li>
+    </ul>
+    <p>
+      Early picks count more, in proportion to their points. A sound, unremarkable draft lands
+      around 75 out of 100, which is a B-minus.
+    </p>
+    <table class="mt-6 w-full max-w-sm text-left">
+      <caption class="sr-only">Lowest score for each grade</caption>
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class="py-2 font-medium">
+            Grade
+          </th>
+          <th scope="col" class="py-2 text-right font-medium">
+            Score needed
+          </th>
+        </tr>
+      </thead>
+      <tbody class="text-data font-mono tabular-nums">
+        {CUTOFFS.map(([least, letter]) => (
+          <tr class="border-border border-b">
+            <td class="py-1.5">{letter}</td>
+            <td class="py-1.5 text-right">{least}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <h2 id="limits">What to keep in mind</h2>
+    <ul>
+      <li>
+        A grade measures a mock against our board and our estimate of team needs. It does not
+        predict careers.
+      </li>
+      <li>Team needs start as an estimate from this season's snaps, production and age.</li>
+      <li>Cap space is shown for reference and does not change picks or grades.</li>
+    </ul>
+
+    <h2 id="sources">Data</h2>
+    <p>
+      Draft history, snap counts, schedules and combine results come from
+      <a href="https://github.com/nflverse">nflverse</a>, used under
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We combined and rescaled
+      them as described here. More on <a href="/about">the about page</a>. Curve version{' '}
+      {CURVE_VERSION}.
+    </p>
+  </Prose>
+</BaseLayout>

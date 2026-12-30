@@ -1,0 +1,206 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import Hint from '@/components/content/Hint.astro';
+import PageHeader from '@/components/content/PageHeader.astro';
+import TeamLink from '@/components/content/TeamLink.astro';
+import Via from '@/components/content/Via.astro';
+import { PositionPill } from '@/components/ui/PositionPill';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { NEED_POSITIONS } from '@/lib/draft/needs';
+import { getTeam, type TeamCode } from '@/lib/draft/teams';
+import { DRAFT_YEAR } from '@/lib/draft/year';
+import { formatDate, loadDraftOrder } from '@/lib/order/load';
+import { formatPct, formatRecord } from '@/lib/order/standings';
+import { breadcrumbs, draftEvent } from '@/lib/seo';
+import { loadSimulatorData } from '@/lib/simulator/data';
+
+const [order, { teams }] = await Promise.all([loadDraftOrder(), loadSimulatorData()]);
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+
+const rounds = [...Map.groupBy(order.slots, (slot) => slot.round)];
+const [, firstRound = []] = rounds[0] ?? [];
+const needs = new Map(
+  teams.map((team) => [
+    team.code,
+    [...NEED_POSITIONS].sort((a, b) => (team.needs[b] ?? 0) - (team.needs[a] ?? 0)).slice(0, 3),
+  ]),
+);
+const traded = order.slots.filter((slot) => slot.team !== slot.from).length;
+const nameList = (codes: TeamCode[]) =>
+  new Intl.ListFormat('en-US').format(codes.map((code) => getTeam(code).name));
+const heading = 'px-2 py-2 font-medium';
+---
+
+<BaseLayout
+  title={`${DRAFT_YEAR} NFL draft order, all 7 rounds | DraftSimulatorPro`}
+  description={`The ${order.projected ? 'projected ' : ''}${DRAFT_YEAR} NFL draft order for all seven rounds, with traded picks, records and strength of schedule tiebreakers.`}
+  jsonLd={[
+    draftEvent(PUBLIC_SITE_URL),
+    breadcrumbs(PUBLIC_SITE_URL, [
+      ['Home', '/'],
+      ['Draft order', '/draft-order'],
+    ]),
+  ]}
+>
+  <PageHeader title={`${DRAFT_YEAR} NFL draft order`}>
+    <p>
+      All {order.slots.length} picks, with {traded} traded picks shown under the team that owns them
+      now. Updated{' '}
+      <time datetime={order.updatedAt.toISOString()}>{formatDate(order.updatedAt)}</time>.
+    </p>
+  </PageHeader>
+
+  {order.projected && (
+    <p class="border-amber text-label mb-8 max-w-prose border-l-3 pl-4">
+      <strong class="text-amber font-semibold">Projected.</strong> This is the order if the season
+      ended today. Compensatory picks are added once the league awards them, which moves the picks
+      after round 3.
+    </p>
+  )}
+
+  <nav aria-label="Rounds" class="mb-10">
+    <ul class="grid grid-cols-7 gap-1.5 sm:flex sm:gap-2">
+      {rounds.map(([round]) => (
+        <li>
+          <a
+            href={`#round-${round}`}
+            class="bg-elevated border-border-strong hover:bg-hover hover:border-secondary text-label flex min-h-11 items-center justify-center rounded-sm border sm:px-3 font-semibold transition-colors"
+          >
+            <span class="sr-only sm:not-sr-only sm:mr-1">Round</span>
+            {round}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <section aria-labelledby="round-1">
+    <h2 id="round-1" class="font-display text-title font-bold">
+      Round 1
+    </h2>
+    <table class="mt-4 w-full text-left">
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class={`${heading} w-14 text-center`}>
+            Pick
+          </th>
+          <th scope="col" class={heading}>
+            Team
+          </th>
+          {order.standings && (
+            <>
+              <th scope="col" class={`${heading} text-right`}>
+                Record
+              </th>
+              <th scope="col" class={`${heading} text-right`}>
+                <Hint id="sos-hint" label="SOS" about="what is this">
+                  Strength of schedule: the combined winning percentage of every opponent on a
+                  team's schedule. When records match, the team with the easier schedule picks
+                  first.
+                </Hint>
+              </th>
+            </>
+          )}
+          <th scope="col" class={`${heading} hidden w-72 pl-16 lg:table-cell`}>
+            Biggest needs
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {firstRound.map((slot) => {
+          const standing = order.standings?.[slot.from];
+          return (
+            <tr class="border-border border-b">
+              <td class="font-display px-2 text-center text-3xl font-bold">{slot.overall}</td>
+              <td class="px-2 py-1.5">
+                <span class="flex flex-wrap items-center gap-x-3">
+                  <TeamLink code={slot.team} short />
+                  {slot.team !== slot.from && <Via from={slot.from} />}
+                </span>
+              </td>
+              {standing && (
+                <>
+                  <td class="text-data px-2 text-right font-mono tabular-nums">
+                    {formatRecord(standing)}
+                  </td>
+                  <td class="text-data px-2 text-right font-mono tabular-nums">
+                    {standing.tiedWith.length > 0 ? (
+                      <Hint
+                        id={`tie-${slot.overall}`}
+                        label={formatPct(standing.sos)}
+                        about="see the tiebreaker"
+                      >
+                        The {getTeam(slot.from).name} have the same record and playoff finish as the
+                        {nameList(standing.tiedWith)}. The lowest strength of schedule picks first.
+                        They trade places in later rounds.
+                      </Hint>
+                    ) : (
+                      formatPct(standing.sos)
+                    )}
+                  </td>
+                </>
+              )}
+              <td class="hidden pr-2 pl-16 lg:table-cell">
+                <span class="flex gap-1.5">
+                  {needs.get(slot.team)?.map((position) => (
+                    <PositionPill position={position} />
+                  ))}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </section>
+
+  {rounds.slice(1).map(([round, slots]) => (
+    <section class="mt-14" aria-labelledby={`round-${round}`}>
+      <h2 id={`round-${round}`} class="font-display text-title font-bold">
+        Round {round}
+      </h2>
+      <ol class="border-border mt-4 border-t sm:columns-2 sm:gap-x-10 lg:columns-3">
+        {slots.map((slot) => (
+          <li class="border-border flex min-h-12 break-inside-avoid items-center gap-3 border-b">
+            <span class="font-display w-10 shrink-0 text-center text-2xl font-bold">
+              {slot.overall}
+            </span>
+            <TeamLink code={slot.team} />
+            <span class="ml-auto flex gap-2">
+              {slot.team !== slot.from && <Via from={slot.from} />}
+              {slot.compensatory && (
+                <span class="text-data text-secondary font-mono">
+                  <span aria-hidden="true">comp</span>
+                  <span class="sr-only">Compensatory pick</span>
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+
+  <section class="border-border mt-16 max-w-prose border-t pt-10 pb-16" aria-labelledby="how">
+    <h2 id="how" class="font-display text-heading font-semibold">
+      How the order is set
+    </h2>
+    <p class="mt-3">
+      The 18 teams that miss the playoffs pick first, worst record to best. Playoff teams follow in
+      the order they are knocked out, and the champion picks last.
+    </p>
+    <p class="mt-3">
+      Teams with the same record are split by strength of schedule. If that is level too, the
+      league's division and conference tiebreakers decide. Tied teams then rotate through the later
+      rounds.
+    </p>
+    <p class="mt-6">
+      <a
+        href="/simulator"
+        class="bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary inline-flex min-h-12 items-center rounded-sm border px-6 font-semibold transition-colors"
+      >
+        Mock this draft
+      </a>
+    </p>
+  </section>
+</BaseLayout>

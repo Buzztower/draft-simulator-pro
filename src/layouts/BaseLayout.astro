@@ -9,6 +9,8 @@ import '@/styles/global.css';
 import { PUBLIC_SITE_URL } from 'astro:env/client';
 import SiteFooter from '@/components/layout/SiteFooter.astro';
 import SiteHeader from '@/components/layout/SiteHeader.astro';
+import { canonicalUrl, jsonLdText, type JsonLd } from '@/lib/seo';
+import { SITE_NAME } from '@/lib/site';
 
 interface Props {
   title: string;
@@ -16,10 +18,19 @@ interface Props {
   noindex?: boolean;
   /** Edge to edge, with the header and page filling exactly one screen. For app screens such as the draft room. */
   fullWidth?: boolean;
+  /** Link previews. The title drops the site's name, because the preview shows it separately. */
+  share?: { title?: string; image?: { path: string; alt: string } };
+  jsonLd?: JsonLd | JsonLd[];
 }
 
-const { title, description, noindex = false, fullWidth = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, PUBLIC_SITE_URL).href;
+const { title, description, noindex = false, fullWidth = false, share, jsonLd } = Astro.props;
+const canonical = canonicalUrl(Astro.url.pathname, PUBLIC_SITE_URL);
+const shareTitle = share?.title ?? title.replace(` | ${SITE_NAME}`, '');
+const image = share?.image ?? {
+  path: '/api/og/site.png',
+  alt: 'DraftSimulatorPro, a 2027 NFL mock draft simulator for all 32 teams',
+};
+const imageUrl = new URL(image.path, PUBLIC_SITE_URL).href;
 ---
 
 <!doctype html>
@@ -33,6 +44,22 @@ const canonical = new URL(Astro.url.pathname, PUBLIC_SITE_URL).href;
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={shareTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={shareTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={image.alt} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLdText(jsonLd)} />}
   </head>
   <body class="flex min-h-dvh flex-col font-sans antialiased">
     <a
