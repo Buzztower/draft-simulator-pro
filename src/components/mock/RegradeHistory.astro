@@ -1,0 +1,175 @@
+---
+/** A saved mock's grade on draft day beside its grades after one, two and three NFL seasons. */
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import { points } from '@/lib/gm/report';
+import { gradeTimeline, type Regrade, type RegradePick } from '@/lib/simulator/regrades';
+import type { MockReport } from '@/lib/simulator/report';
+
+interface Props {
+  report: MockReport;
+  regrades: Regrade[];
+}
+const { report, regrades } = Astro.props;
+const { draftYear, overall } = report;
+const columns = gradeTimeline(
+  draftYear,
+  overall,
+  regrades.map((regrade) => ({ ...regrade, inProgress: regrade.breakdown.inProgress })),
+);
+const latest = regrades.at(-1);
+const added = (pick: RegradePick) => pick.actual - pick.expected;
+const find = (which: 'steal' | 'bust') =>
+  latest?.breakdown.picks.find((pick) => pick.overall === latest.breakdown[which]);
+const callouts = [
+  { label: 'Biggest steal', pick: find('steal'), tone: 'text-emerald' },
+  { label: 'Biggest bust', pick: find('bust'), tone: 'text-red' },
+];
+/** The change from draft day, in the season's column. */
+const change = (season: number | null) =>
+  regrades.find((regrade) => regrade.season === season)?.breakdown.delta ?? null;
+const whole = (value: number) => points(value).replace(/\.0$/, '');
+---
+
+<ol class="border-border grid grid-cols-2 border-t border-l lg:grid-cols-4">
+  {columns.map(({ label, grade, season, inProgress }) => (
+    <li class="border-border flex flex-col items-start gap-x-4 gap-y-3 border-r border-b p-4 sm:flex-row sm:items-center sm:p-6">
+      {grade ? (
+        <GradeBadge grade={grade.letter} size="lg" />
+      ) : (
+        <span
+          aria-hidden="true"
+          class="border-border-strong text-secondary font-display hidden size-20 shrink-0 place-items-center border border-dashed text-4xl sm:grid"
+        >
+          ?
+        </span>
+      )}
+      <div class="min-w-0">
+        <h3 class="font-display text-2xl leading-tight font-semibold">{label}</h3>
+        <p class="text-label text-secondary">
+          {grade ? (
+            <Fragment>
+              {grade.score.toFixed(1)}
+              {change(season) !== null && (
+                <span class="text-primary block">{points(change(season)!)} since draft day</span>
+              )}
+              {inProgress && <span class="text-amber block">{season} still being played</span>}
+            </Fragment>
+          ) : season ? (
+            `After the ${season} season`
+          ) : (
+            'No picks to grade'
+          )}
+        </p>
+      </div>
+    </li>
+  ))}
+</ol>
+
+{latest ? (
+  <Fragment>
+    <div class="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+      {callouts.map(({ label, pick, tone }) => (
+        <section>
+          <h3 class="text-label text-secondary">{label}</h3>
+          {pick ? (
+            <Fragment>
+              <p class="mt-1 flex items-baseline justify-between gap-4">
+                <span class="font-display text-title leading-tight font-bold">{pick.name}</span>
+                <span class={`font-display text-title leading-tight font-bold ${tone}`}>
+                  {whole(added(pick))}
+                </span>
+              </p>
+              <p class="text-secondary">
+                You took them at {pick.overall}.{' '}
+                {pick.realPick === null
+                  ? 'Nobody drafted them.'
+                  : `${pick.realTeam} took them at ${pick.realPick}.`}
+              </p>
+            </Fragment>
+          ) : (
+            <p class="text-secondary mt-1">None yet</p>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <h3 class="font-display text-heading mt-12 font-semibold">
+      Your picks after the {latest.season} season
+    </h3>
+    <p class="text-secondary mt-1 max-w-prose">
+      Points for playing time and production. An average player from the {draftYear} draft is at
+      100, and each pick is measured against what its slot and position usually return by then.
+    </p>
+    <table class="mt-4 w-full text-left">
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class="w-14 px-1 py-2 text-center font-medium">
+            Pick
+          </th>
+          <th scope="col" class="px-2 py-2 font-medium">
+            Player
+          </th>
+          <th scope="col" class="hidden px-2 py-2 font-medium sm:table-cell">
+            Really drafted
+          </th>
+          <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell">
+            Points
+          </th>
+          <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell">
+            Expected
+          </th>
+          <th scope="col" class="px-2 py-2 text-right font-medium">
+            Difference
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {latest.breakdown.picks.map((pick) => (
+          <tr class="border-border border-b">
+            <td class="font-display px-1 text-center text-3xl font-bold">{pick.overall}</td>
+            <td class="px-2 py-3">
+              <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="font-display text-2xl leading-none font-semibold">{pick.name}</span>
+                <PositionPill position={pick.position} />
+                {report.teams.length > 1 && <TeamBadge code={pick.team} />}
+              </span>
+              <span class="text-label text-secondary mt-1 block sm:hidden">
+                {pick.realPick === null ? 'Undrafted' : `${pick.realTeam} at ${pick.realPick}`},{' '}
+                {pick.actual} against {pick.expected}
+              </span>
+            </td>
+            <td class="hidden px-2 sm:table-cell">
+              {pick.realPick === null ? 'Undrafted' : `${pick.realTeam} at ${pick.realPick}`}
+            </td>
+            <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+              {pick.actual}
+            </td>
+            <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+              {pick.expected}
+            </td>
+            <td
+              class:list={[
+                'font-display px-2 text-right text-2xl font-bold',
+                added(pick) > 0 ? 'text-emerald' : added(pick) < 0 ? 'text-red' : 'text-secondary',
+              ]}
+            >
+              {whole(added(pick))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Fragment>
+) : (
+  <p class="text-secondary mt-6 max-w-prose">
+    We grade this mock again after each of its players' first three NFL seasons, starting with{' '}
+    {draftYear}. Then you will see which picks were steals and which were busts.
+  </p>
+)}
+<p class="mt-6 pb-4">
+  <a href="/methodology#regrades" class="text-cyan underline underline-offset-4">
+    How regrades work
+  </a>
+</p>

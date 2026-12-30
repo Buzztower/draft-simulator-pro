@@ -1,7 +1,14 @@
 /** Share cards, 1200 by 630. Drawn by Satori, so every box is flex and every style inline. */
 import type { CSSProperties, ReactNode } from 'react';
-import { gradeTone, positionUnit, type Grade, type Position } from '@/lib/draft/display';
+import {
+  gradeTone,
+  positionUnit,
+  type Grade,
+  type Position,
+  type PositionGroup,
+} from '@/lib/draft/display';
 import { getTeam, TEAMS, type TeamCode } from '@/lib/draft/teams';
+import { percent, points, type GmReport } from '@/lib/gm/report';
 import { whereabouts, type RoomResult } from '@/lib/rooms/scores';
 import { signed, type MockCardModel } from '@/lib/share';
 import { DISCLAIMER, SITE_DOMAIN } from '@/lib/site';
@@ -94,7 +101,7 @@ function GradeStamp({ grade }: { grade: Grade }) {
   );
 }
 
-function PositionBlock({ position }: { position: Position }) {
+function PositionBlock({ position }: { position: Position | PositionGroup }) {
   return (
     <div
       style={{
@@ -494,6 +501,127 @@ export function SiteCard({ year }: { year: number }) {
               {team.code}
             </div>
           ))}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** One GM's draft record. */
+export function GmCard({ gm }: { gm: GmReport }) {
+  const record = gm.settled ?? gm.all;
+  const teams = [...new Set(gm.tenures.map((tenure) => tenure.team))];
+  const facts = [
+    ['Value per pick', points(record.perPick)],
+    ['Hit rate', percent(record.hitRate)],
+    ['Picks', String(record.picks)],
+  ];
+  return (
+    <Frame>
+      <div style={{ display: 'flex', flex: 1 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            width: 480,
+            padding: '36px 28px 34px 40px',
+            background: color.surface,
+            borderLeft: `8px solid ${getTeam(teams[0]!).accent}`,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontSize: 26, color: color.secondary }}>NFL GM draft grade</div>
+            <div
+              style={{
+                fontFamily: display,
+                fontWeight: 700,
+                fontSize: gm.name.length > 16 ? 72 : 92,
+                lineHeight: 0.95,
+                marginTop: 10,
+              }}
+            >
+              {drawable(gm.name, 'GM')}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 22 }}>
+              {teams.map((team) => (
+                <TeamTag key={team} code={team} />
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+            <GradeStamp grade={record.grade} />
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ fontFamily: mono, fontSize: 34 }}>{record.score.toFixed(1)}</div>
+              <div style={{ fontSize: 20, color: color.secondary }}>
+                {gm.settled ? 'out of 100' : 'provisional'}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            flex: 1,
+            padding: '36px 48px 30px 40px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            {facts.map(([label, value]) => (
+              <div key={label} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{ fontSize: 22, color: color.secondary }}>{label}</div>
+                <div style={{ fontFamily: display, fontWeight: 700, fontSize: 76, lineHeight: 1 }}>
+                  {value}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontSize: 22, color: color.secondary, marginBottom: 6 }}>Best picks</div>
+            {gm.best.slice(0, 3).map((pick) => (
+              <div
+                key={`${pick.season} ${pick.overall}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 20,
+                  height: 92,
+                  borderTop: `1px solid ${color.border}`,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    width: 80,
+                    fontFamily: display,
+                    fontWeight: 700,
+                    fontSize: 52,
+                  }}
+                >
+                  {pick.overall}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      ...oneLine,
+                      fontFamily: display,
+                      fontWeight: 700,
+                      fontSize: 42,
+                      lineHeight: 1.1,
+                    }}
+                  >
+                    {drawable(pick.name, 'Player')}
+                  </div>
+                  <div
+                    style={{ fontSize: 20, color: color.secondary }}
+                  >{`${pick.season} draft`}</div>
+                </div>
+                <PositionBlock position={pick.group} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </Frame>

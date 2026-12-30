@@ -46,11 +46,12 @@ it('gives the draft event the fields search engines require', () => {
 describe('sitemap', () => {
   const updated = new Date('2026-12-30T12:00:00Z');
   it('lists every team, and the board only when it is real', () => {
-    const paths = sitemapEntries(updated, false).map((entry) => entry.path);
+    const paths = sitemapEntries(updated, false, ['/gm-grades/a-b']).map((entry) => entry.path);
     expect(paths.filter((path) => path.startsWith('/teams/'))).toHaveLength(32);
     expect(paths).toContain('/teams/ari');
+    expect(paths).toContain('/gm-grades/a-b');
     expect(paths).not.toContain('/big-board');
-    expect(sitemapEntries(updated, true).map((entry) => entry.path)).toContain('/big-board');
+    expect(sitemapEntries(updated, true, []).map((entry) => entry.path)).toContain('/big-board');
   });
   it('writes absolute addresses and dates', () => {
     const xml = sitemapXml([{ path: '/draft-order', lastModified: updated }], SITE);

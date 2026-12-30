@@ -1,17 +1,19 @@
 ---
 import { PUBLIC_SITE_URL } from 'astro:env/client';
 import AdSlot from '@/components/ads/AdSlot.astro';
+import RegradeHistory from '@/components/mock/RegradeHistory.astro';
 import ShareMock from '@/components/share/ShareMock.astro';
 import { MockReportView } from '@/components/ui/MockReportView';
+import Tabs from '@/components/ui/Tabs.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { cachePage, MINUTES } from '@/lib/cache';
 import { canonicalUrl } from '@/lib/seo';
-import { shareDescription, shareTitle } from '@/lib/share';
+import { reportName, shareDescription, shareTitle } from '@/lib/share';
 import { loadSharedMock } from '@/lib/simulator/mocks';
 import { settingsQuery } from '@/lib/simulator/settings';
 
 const mock = await loadSharedMock(Astro.params.slug ?? '');
-// A saved mock never changes, but its owner can delete it.
+// Its owner can delete it, and each NFL season adds a regrade.
 if (mock) cachePage(Astro, MINUTES);
 else Astro.response.status = 404;
 
@@ -21,6 +23,12 @@ const title = mock ? shareTitle(mock.report) : 'Mock not found';
 const again = mock
   ? `/simulator/draft?${settingsQuery({ ...mock.settings, seed: undefined })}`
   : '';
+const regradesShown = Astro.url.searchParams.get('view') === 'regrades';
+const path = Astro.url.pathname;
+const tabs = [
+  { href: path, label: 'Draft day', current: !regradesShown },
+  { href: `${path}?view=regrades`, label: 'Regrade history', current: regradesShown },
+];
 const link =
   'inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-sm border px-4 text-label font-semibold transition-colors sm:flex-none';
 ---
@@ -32,8 +40,18 @@ const link =
   noindex
 >
   <div class="py-8 sm:py-12">
-    {mock ? (
+    {mock && <Tabs label="Grades" tabs={tabs} />}
+    {mock && regradesShown ? (
       <Fragment>
+        <h1 class="font-display sm:text-display mt-8 mb-8 text-5xl leading-[0.95] font-bold text-balance">
+          {reportName(mock.report)}, {mock.report.draftYear} mock draft
+        </h1>
+        <h2 class="sr-only">Regrade history</h2>
+        <RegradeHistory report={mock.report} regrades={mock.regrades} />
+      </Fragment>
+    ) : mock ? (
+      <Fragment>
+        <div class="h-8" />
         <MockReportView report={mock.report}>
           <div slot="actions" class="flex w-full flex-wrap gap-2 sm:w-auto">
             <a

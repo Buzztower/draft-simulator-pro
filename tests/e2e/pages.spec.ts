@@ -19,6 +19,7 @@ const PAGES = [
   ['/big-board', 'big-board'],
   ['/teams', 'teams'],
   ['/teams/ari', 'team-ari'],
+  ['/gm-grades', 'gm-grades'],
   ['/methodology', 'methodology'],
   ['/about', 'about'],
   ['/privacy', 'privacy'],
@@ -77,6 +78,52 @@ test('the big board filters by position and search', async ({ page }) => {
   await expect(page.getByText('Nobody on the board matches that.')).toBeVisible();
 });
 
+test('GM grades filter, sort and open a report card', async ({ page }) => {
+  await page.goto('/gm-grades');
+  const rows = page.locator('tbody tr');
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(40);
+  await page.getByLabel('Active GMs only').check();
+  await page.getByLabel('Sort by').selectOption('picks');
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page).toHaveURL(/sort=picks.*active=1/);
+  const active = await rows.count();
+  expect(active).toBeLessThan(all);
+  await page.getByLabel(/Include provisional classes/).check();
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page).toHaveURL(/recent=1/);
+  expect(await rows.count()).toBeGreaterThan(active);
+  await expect(page.getByText('Provisional', { exact: true }).first()).toBeVisible();
+
+  await rows.first().getByRole('link').click();
+  await expect(page).toHaveURL(/\/gm-grades\/[a-z-]+$/);
+  await expect(page.getByRole('heading', { name: 'Best picks' })).toBeVisible();
+});
+
+for (const slug of ['john-schneider', 'mike-borgonzi']) {
+  test(`the report card of ${slug} holds up`, async ({ page, request }, { project }) => {
+    const scripts: string[] = [];
+    page.on('request', (r) => {
+      if (r.resourceType() === 'script') scripts.push(r.url());
+    });
+    await page.goto(`/gm-grades/${slug}`);
+    const image = new URL((await meta(page, 'og:image'))!).pathname;
+    expect(image).toBe(`/api/og/gm/${slug}.png`);
+    const png = await (await request.get(image)).body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `screenshots/gm-${slug}-${project.name}.png`, fullPage: true });
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    expect(scripts).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+}
+
 test('a team page starts a mock as that team', async ({ page }) => {
   await page.goto('/teams/ARI');
   await expect(page).toHaveURL(/\/teams\/ari$/);
@@ -96,7 +143,7 @@ test('shared pages may be kept at the edge, and nothing personal is', async ({ r
 });
 
 test('unknown pages and teams are a 404', async ({ request }) => {
-  for (const path of ['/teams/xyz', '/nothing-here']) {
+  for (const path of ['/teams/xyz', '/gm-grades/nobody-here', '/nothing-here']) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(404);
     expect(await response.text()).toContain('That page does not exist');

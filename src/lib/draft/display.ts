@@ -13,7 +13,12 @@ const UNITS = {
 export const POSITIONS = [...UNITS.offense, ...UNITS.defense, ...UNITS.special];
 export type Position = (typeof POSITIONS)[number];
 
-export function positionUnit(position: Position): Unit {
+/** The broader groups past drafts are compared by. */
+const GROUP_UNITS = { OL: 'offense', DL: 'defense', DB: 'defense', ST: 'special' } as const;
+export type PositionGroup = keyof typeof GROUP_UNITS;
+
+export function positionUnit(position: Position | PositionGroup): Unit {
+  if (position in GROUP_UNITS) return GROUP_UNITS[position as PositionGroup];
   if ((UNITS.offense as readonly string[]).includes(position)) return 'offense';
   return (UNITS.defense as readonly string[]).includes(position) ? 'defense' : 'special';
 }

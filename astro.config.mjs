@@ -56,6 +56,12 @@ export default defineConfig({
         access: 'public',
         default: false,
       }),
+      // Applies the free plan's limits in src/lib/entitlements.ts. Off means everyone gets everything.
+      ENABLE_PRO_GATES: envField.boolean({
+        context: 'server',
+        access: 'secret',
+        default: false,
+      }),
       // Bypasses RLS. Read at runtime from Worker secrets, never bundled.
       SUPABASE_SECRET_KEY: envField.string({
         context: 'server',

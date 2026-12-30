@@ -1,20 +1,25 @@
 ---
 import AccountPanel from '@/components/account/AccountPanel.astro';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import Tabs from '@/components/ui/Tabs.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { unwrap } from '@/lib/admin/errors';
 import { accountsConfigured, getVisitor } from '@/lib/auth/session';
 import type { Grade } from '@/lib/draft/display';
 import type { TeamCode } from '@/lib/draft/teams';
+import { gradeTimeline } from '@/lib/simulator/regrades';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 const visitor = await getVisitor(Astro, Astro.response.headers);
 
 interface MockRow {
   slug: string;
+  draft_year: number;
   user_teams: TeamCode[];
   rounds: number;
   grade_letter: Grade | null;
+  grade_score: number | null;
+  mock_regrades: { season: number; score: number; letter: Grade }[];
   created_at: string;
 }
 interface RoomRow {
@@ -33,7 +38,9 @@ const [mocks, rooms] = visitor
   ? await Promise.all([
       visitor.supabase
         .from('mocks')
-        .select('slug, user_teams, rounds, grade_letter, created_at')
+        .select(
+          'slug, draft_year, user_teams, rounds, grade_letter, grade_score, created_at, mock_regrades(season:regrade_season, score, letter:grade_letter)',
+        )
         .eq('user_id', visitor.id)
         .order('created_at', { ascending: false })
         .limit(LIMIT)
@@ -59,6 +66,17 @@ const status = ({ rooms: room }: RoomRow) =>
     paused: `Paused at pick ${room.current_pick_overall}`,
     completed: 'Finished',
   })[room.status];
+const regradesShown = Astro.url.searchParams.get('view') === 'regrades';
+const tabs = [
+  { href: '/my-mocks', label: 'Draft day', current: !regradesShown },
+  { href: '/my-mocks?view=regrades', label: 'Regrade history', current: regradesShown },
+];
+const timeline = (mock: MockRow) =>
+  gradeTimeline(
+    mock.draft_year,
+    mock.grade_letter && { letter: mock.grade_letter, score: Number(mock.grade_score) },
+    mock.mock_regrades,
+  );
 // The Worker does not know the visitor's time zone, and a day is close enough here.
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const row =
@@ -137,32 +155,64 @@ const row =
               Mocks you finish show up here.
             </p>
           ) : (
-            <ul class="border-border mt-2 border-t">
-              {mocks.map((mock) => (
-                <li>
-                  <a href={`/mock/${mock.slug}`} class={row}>
-                    <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-                      {mock.user_teams.slice(0, 4).map((team) => (
-                        <TeamBadge code={team} />
-                      ))}
-                      {mock.user_teams.length > 4 && (
-                        <span class="text-label text-secondary">+{mock.user_teams.length - 4}</span>
+            <Fragment>
+              <div class="mt-2">
+                <Tabs label="Solo mock grades" tabs={tabs} />
+              </div>
+              {regradesShown && (
+                <p class="text-label text-secondary mt-4 max-w-prose">
+                  Each mock is graded again after its players' first, second and third NFL seasons.
+                </p>
+              )}
+              <ul>
+                {mocks.map((mock) => (
+                  <li>
+                    <a
+                      href={`/mock/${mock.slug}${regradesShown ? '?view=regrades' : ''}`}
+                      class={`${row} ${regradesShown ? 'flex-wrap' : ''}`}
+                    >
+                      <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                        {mock.user_teams.slice(0, 4).map((team) => (
+                          <TeamBadge code={team} />
+                        ))}
+                        {mock.user_teams.length > 4 && (
+                          <span class="text-label text-secondary">
+                            +{mock.user_teams.length - 4}
+                          </span>
+                        )}
+                        <span class="text-label text-secondary">
+                          {mock.rounds === 1 ? '1 round' : `${mock.rounds} rounds`},
+                          {day.format(new Date(mock.created_at))}
+                        </span>
+                      </span>
+                      {regradesShown ? (
+                        <span class="grid w-full grid-cols-4 sm:w-auto sm:gap-x-4">
+                          {timeline(mock).map(({ label, grade, season }) => (
+                            <span class="sm:w-20 sm:text-center">
+                              <span class="text-label text-secondary block">{label}</span>
+                              {grade ? (
+                                <span class="font-display text-3xl leading-tight font-bold">
+                                  {grade.letter}
+                                </span>
+                              ) : (
+                                <span class="text-label text-secondary">{season ?? 'None'}</span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        mock.grade_letter && (
+                          <span class="font-display text-3xl font-bold">
+                            <span class="sr-only">Grade </span>
+                            {mock.grade_letter}
+                          </span>
+                        )
                       )}
-                      <span class="text-label text-secondary">
-                        {mock.rounds === 1 ? '1 round' : `${mock.rounds} rounds`},
-                        {day.format(new Date(mock.created_at))}
-                      </span>
-                    </span>
-                    {mock.grade_letter && (
-                      <span class="font-display text-3xl font-bold">
-                        <span class="sr-only">Grade </span>
-                        {mock.grade_letter}
-                      </span>
-                    )}
-                  </a>
-                </li>
-              ))}
-            </ul>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
           )}
         </section>
       </div>

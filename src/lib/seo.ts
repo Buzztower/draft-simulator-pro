@@ -70,7 +70,11 @@ export interface SitemapEntry {
 }
 
 /** The big board is listed only once it holds real players. */
-export function sitemapEntries(orderUpdated: Date, boardIsReal: boolean): SitemapEntry[] {
+export function sitemapEntries(
+  orderUpdated: Date,
+  boardIsReal: boolean,
+  gmPaths: readonly string[],
+): SitemapEntry[] {
   return [
     { path: '/' },
     { path: '/simulator' },
@@ -79,6 +83,8 @@ export function sitemapEntries(orderUpdated: Date, boardIsReal: boolean): Sitema
     ...(boardIsReal ? [{ path: '/big-board' }] : []),
     { path: '/teams', lastModified: orderUpdated },
     ...TEAMS.map((team) => ({ path: teamPath(team), lastModified: orderUpdated })),
+    { path: '/gm-grades' },
+    ...gmPaths.map((path) => ({ path })),
     { path: '/methodology' },
     { path: '/about' },
     { path: '/privacy' },

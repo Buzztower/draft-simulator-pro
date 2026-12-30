@@ -31,7 +31,7 @@ npm run supabase:start
 set -a; eval "$(npm run -s supabase:env)"; set +a
 npm run supabase:seed   # runs the pipeline against it
 npm run -s supabase:env | grep SECRET > .dev.vars   # the Worker's secrets
-npx playwright test e2e/admin e2e/simulator e2e/rooms e2e/draft-night
+npx playwright test e2e/admin e2e/simulator e2e/rooms e2e/draft-night e2e/regrades
 ```
 
 ## Simulator
@@ -77,17 +77,27 @@ Afterwards, `sync_draft_results.py` copies the draft from nflverse once a day fr
 
 The points are in `src/lib/engine/roomScoring.ts`. Each pick earns its best rule once, and scores are worked out when a page is read, never stored.
 
+## GM grades and regrades
+
+`/gm-grades` grades everyone who has run an NFL draft since 2007. `/mock/[slug]?view=regrades` and `/my-mocks?view=regrades` show a saved mock's grade after each of its players' first three seasons. The model is in `scripts/pipeline/gm_model.py`, and `/methodology` explains it to readers.
+
+- `data/gm_tenures.csv` says who ran each team's drafts. **Update it whenever a GM changes**: give the last draft of whoever left, and add a row for whoever comes in. `seed_gm_tenures.py --dry-run` checks that every draft has someone and every row has a source and a note.
+- These are public statements about real people. Leave `authority` at `unclear` when no source says who made the picks; the page then says so.
+- `control_type` is `shared` for someone who held the title while another person had final say, and `coach_gm` for a head coach with final say.
+- Without a database the pages use `src/lib/gm/baseline.json`. After changing the CSV or the model, rewrite it with `compute_gm_grades.py --dry-run --write-baseline`.
+- `regrade_saved_mocks.py` prints every mocked player it could not find among the drafted ones. Look through that list: a spelling it missed counts against the user.
+
 ## Traffic
 
 - Pages that are the same for everyone call `cachePage()` from `src/lib/cache.ts`: five minutes for the draft order, teams, big board, simulator setup and saved mocks, an hour for the rest. After an edit in `/admin`, those pages can be up to five minutes behind. A page nobody has opened for a while can show its first visitor a copy up to an hour old.
 - This turns on Cloudflare's cache in front of the Worker. With it on, Cloudflare counts requests for static files as Worker requests too.
 - `POST /api/mocks` and `POST /api/rooms` allow 10 a minute per person and 60 a minute per address, set in `wrangler.jsonc`. Cloudflare counts these per location, so they stop floods and are not exact.
 - `PUBLIC_AD_SLOTS=true` at build time shows the space reserved for ads on the draft order, team and saved mock pages. No ads are wired up.
-- `src/lib/plan.ts` lists what each plan includes. Everything is open for now.
+- `src/lib/entitlements.ts` has the free and paid limits. They apply only when the Worker's `ENABLE_PRO_GATES` is `true`, and it is off. Of the four limits, only room size is enforced so far, by the host's plan. Trades per mock, custom boards and ad-free pages still need their checks, and there is no way to pay yet.
 
 ## Share cards
 
-`/api/og/mock/[slug].png` draws a saved mock as a 1200 by 630 PNG, and `/api/og/room/[code].png` a finished room's standings against the real draft, and `/api/og/site.png` is the card for every other page. The designs are in `src/lib/og/cards.tsx`. Satori lays them out and resvg turns them into pixels, both as Wasm.
+`/api/og/mock/[slug].png` draws a saved mock as a 1200 by 630 PNG, `/api/og/room/[code].png` a finished room's standings against the real draft, `/api/og/gm/[slug].png` a GM's draft record, and `/api/og/site.png` is the card for every other page. The designs are in `src/lib/og/cards.tsx`. Satori lays them out and resvg turns them into pixels, both as Wasm.
 
 - Drawing a card takes more CPU time than the 10 ms per request on Cloudflare's free Workers plan, so production needs the paid plan.
 - Cards are cached at the edge (a week, or a minute for rooms) with the Cache API, which only works on a custom domain, not on workers.dev.

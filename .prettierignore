@@ -11,3 +11,4 @@ playwright-report
 screenshots
 coverage
 src/lib/engine/fixtures/
+src/lib/gm/baseline.json

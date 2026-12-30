@@ -1,0 +1,54 @@
+---
+/** One bar per round for what the picks returned, with a mark where they should have landed. */
+import type { GmReport } from '@/lib/gm/report';
+
+interface Props {
+  rounds: GmReport['rounds'];
+}
+const { rounds } = Astro.props;
+const most = Math.max(...rounds.flatMap((round) => [round.actual, round.expected]), 100);
+const width = (value: number) => `${((value / most) * 100).toFixed(1)}%`;
+---
+
+<figure class="mt-4">
+  <ul class="border-border border-t">
+    {rounds.map(({ round, picks, actual, expected }) => (
+      <li class="border-border grid grid-cols-[4.5rem_minmax(0,1fr)_6.5rem] items-center gap-x-3 border-b py-3 sm:grid-cols-[6rem_minmax(0,1fr)_7.5rem]">
+        <p>
+          <span class="font-display block text-2xl leading-none font-semibold">Round {round}</span>
+          <span class="text-label text-secondary">
+            {picks} {picks === 1 ? 'pick' : 'picks'}
+          </span>
+        </p>
+        <span aria-hidden="true" class="bg-elevated relative block h-6">
+          <span
+            class:list={['block h-full', actual >= expected ? 'bg-emerald' : 'bg-amber']}
+            style={`width: ${width(actual)}`}
+          />
+          <span
+            class="bg-primary outline-canvas absolute -inset-y-1 -ml-0.5 w-1 outline-2"
+            style={`left: ${width(expected)}`}
+          />
+        </span>
+        <p class="text-right">
+          <span class="font-display block text-2xl leading-none font-semibold">{actual}</span>
+          <span class="text-label text-secondary">{expected} expected</span>
+        </p>
+      </li>
+    ))}
+  </ul>
+  <figcaption class="text-label text-secondary mt-3 flex flex-wrap gap-x-5 gap-y-1">
+    <span class="inline-flex items-center gap-2">
+      <span class="bg-emerald size-3" />
+      Beat expectation
+    </span>
+    <span class="inline-flex items-center gap-2">
+      <span class="bg-amber size-3" />
+      Fell short
+    </span>
+    <span class="inline-flex items-center gap-2">
+      <span class="bg-primary h-4 w-1" />
+      Expected at those slots and positions
+    </span>
+  </figcaption>
+</figure>

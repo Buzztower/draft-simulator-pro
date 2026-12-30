@@ -88,4 +88,4 @@ jobs:
       - run: npm run -s supabase:env | grep SECRET > .dev.vars
       - run: npm run supabase:seed
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/admin e2e/simulator e2e/rooms e2e/draft-night
+      - run: npx playwright test e2e/admin e2e/simulator e2e/rooms e2e/draft-night e2e/regrades

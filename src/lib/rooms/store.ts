@@ -4,6 +4,7 @@
  */
 import { SUPABASE_SECRET_KEY } from 'astro:env/server';
 import { ApiError } from '@/lib/admin/errors';
+import type { Plan } from '@/lib/entitlements';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { ROOM_CODE, type RoomBoard, type RoomSnapshot } from './types';
 
@@ -31,6 +32,15 @@ export async function loadRoom(code: string): Promise<StoredRoom> {
     : null;
   if (!room) throw new ApiError(404, 'We could not find that room.');
   return room;
+}
+
+/** Null for guests, and for a host who has deleted their account. */
+export async function planOf(userId: string | null): Promise<Plan | null> {
+  if (!userId) return null;
+  const profiles = createSupabaseAdminClient().from('user_profiles');
+  const { data, error } = await profiles.select('plan').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.plan ?? null;
 }
 
 /** Rooms where time ran out, longest wait first. */

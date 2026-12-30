@@ -1,0 +1,292 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import Credits from '@/components/gm/Credits.astro';
+import PickList from '@/components/gm/PickList.astro';
+import RoundChart from '@/components/gm/RoundChart.astro';
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, HOURS } from '@/lib/cache';
+import { getTeam } from '@/lib/draft/teams';
+import { loadGm } from '@/lib/gm/load';
+import { controlNote, draftYears, gmPath, percent, points } from '@/lib/gm/report';
+import { breadcrumbs } from '@/lib/seo';
+
+const gm = await loadGm(Astro.params.slug ?? '');
+if (!gm) return Astro.rewrite('/404');
+cachePage(Astro, HOURS);
+
+const { settled, all } = gm;
+const record = settled ?? all;
+const teams = [...new Set(gm.tenures.map((tenure) => tenure.team))];
+const teamNames = teams.map((team) => getTeam(team).name).join(' and ');
+const young = gm.classes.filter((c) => c.provisional);
+const span = gm.classes.filter((c) => !settled || !c.provisional).map((c) => c.season);
+const [from, to] = [Math.min(...span), Math.max(...span)];
+const drafts = from === to ? `the ${from} draft` : `the ${from} to ${to} drafts`;
+const furthest = Math.max(...gm.positions.map((position) => Math.abs(position.perPick)), 1);
+const hasYears = gm.classes.some((c) => Object.keys(c.years).length > 0);
+const facts = [
+  ['Value per pick', points(record.perPick)],
+  ['Hit rate', percent(record.hitRate)],
+  ['Picks', String(record.picks)],
+  ['Score', `${record.score.toFixed(1)} of 100`],
+];
+const title = `${gm.name} draft grade`;
+const card = `/api/og${gmPath(gm)}.png`.replace('gm-grades', 'gm');
+const h2 = 'font-display text-title font-bold';
+const link = 'text-cyan underline underline-offset-4';
+---
+
+<BaseLayout
+  title={`${title} | DraftSimulatorPro`}
+  description={`${gm.name} (${teamNames}) gets ${/^[AF]/.test(record.grade) ? 'an' : 'a'} ${record.grade} for ${drafts}: ${points(record.perPick)} points of value per pick and a ${percent(record.hitRate)} hit rate over ${record.picks} picks.`}
+  share={{ title, image: { path: card, alt: `${title}: ${record.grade}` } }}
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['GM grades', '/gm-grades'],
+    [gm.name, gmPath(gm)],
+  ])}
+>
+  <header class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 sm:mt-12">
+    <GradeBadge grade={record.grade} size="xl" />
+    <div class="min-w-0 flex-1 basis-64">
+      <h1 class="font-display sm:text-display text-6xl leading-[0.95] font-bold text-balance">
+        {gm.name}
+      </h1>
+      <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        {gm.tenures.map((tenure) => (
+          <li class="flex items-center gap-2.5">
+            <TeamBadge code={tenure.team} />
+            <span class="text-secondary">{draftYears(tenure)}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="text-secondary mt-3 max-w-prose">
+        {settled ? (
+          <Fragment>
+            For {drafts}. Over {record.picks} picks, luck alone moves value per pick by about{' '}
+            {Math.round(record.luck)} points either way.
+          </Fragment>
+        ) : (
+          <Fragment>
+            <strong class="text-amber">Provisional.</strong> No class here has had three full
+            seasons, so this is an early read that will move.
+          </Fragment>
+        )}
+      </p>
+    </div>
+  </header>
+
+  <dl class="border-border mt-8 grid grid-cols-2 gap-x-8 border-t lg:grid-cols-4">
+    {facts.map(([label, value]) => (
+      <div class="border-border border-b py-3">
+        <dt class="text-label text-secondary">{label}</dt>
+        <dd class="font-display mt-1 text-4xl leading-none font-bold">{value}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-2">
+    <section aria-labelledby="best">
+      <h2 id="best" class={h2}>
+        Best picks
+      </h2>
+      {gm.best.length > 0 ? (
+        <PickList picks={gm.best} />
+      ) : (
+        <p class="text-secondary mt-3">No pick has beaten expectation yet.</p>
+      )}
+    </section>
+    <section aria-labelledby="worst">
+      <h2 id="worst" class={h2}>
+        Furthest short
+      </h2>
+      {gm.worst.length > 0 ? (
+        <PickList picks={gm.worst} />
+      ) : (
+        <p class="text-secondary mt-3">No pick has fallen short of expectation yet.</p>
+      )}
+    </section>
+
+    <section aria-labelledby="rounds">
+      <h2 id="rounds" class={h2}>
+        Round by round
+      </h2>
+      <p class="text-secondary mt-1">
+        Average points per pick, where 100 is an average drafted player.
+      </p>
+      <RoundChart rounds={gm.rounds} />
+    </section>
+
+    <section aria-labelledby="positions">
+      <h2 id="positions" class={h2}>
+        By position
+      </h2>
+      <p class="text-secondary mt-1">
+        Points per pick above or below expectation. A few picks prove little.
+      </p>
+      <ul class="border-border mt-4 border-t">
+        {gm.positions.map(({ group, picks, perPick }) => (
+          <li class="border-border grid min-h-12 grid-cols-[3rem_4.5rem_minmax(0,1fr)_4rem] items-center gap-x-3 border-b">
+            <PositionPill position={group} />
+            <span class="text-label text-secondary">
+              {picks} {picks === 1 ? 'pick' : 'picks'}
+            </span>
+            <span
+              aria-hidden="true"
+              class="grid h-4 grid-cols-2 bg-[linear-gradient(var(--color-secondary),var(--color-secondary))] bg-[length:1px_100%] bg-center bg-no-repeat"
+            >
+              <span class="flex justify-end">
+                {perPick < 0 && (
+                  <span class="bg-amber" style={`width: ${(-perPick / furthest) * 100}%`} />
+                )}
+              </span>
+              <span class="flex">
+                {perPick > 0 && (
+                  <span class="bg-emerald" style={`width: ${(perPick / furthest) * 100}%`} />
+                )}
+              </span>
+            </span>
+            <span class="font-display text-right text-2xl font-semibold">{points(perPick)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <section class="mt-14" aria-labelledby="classes">
+    <h2 id="classes" class={h2}>
+      Class by class
+    </h2>
+    <p class="text-secondary mt-1 max-w-prose">
+      One class is mostly luck: grades for single years spread about as far as chance would spread
+      them.
+      {young.length > 0 && settled && ' Provisional classes do not count toward the grade above.'}
+    </p>
+    <table class="mt-4 w-full text-left">
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class="px-2 py-2 font-medium">
+            Draft
+          </th>
+          <th scope="col" class="px-2 py-2 text-center font-medium">
+            Now
+          </th>
+          {hasYears &&
+            ['1', '2', '3'].map((year) => (
+              <th scope="col" class="px-1 py-2 text-center font-medium">
+                <span class="sm:hidden" aria-hidden="true">
+                  Yr {year}
+                </span>
+                <span class="sr-only sm:not-sr-only">After year {year}</span>
+              </th>
+            ))}
+          <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell">
+            Value per pick
+          </th>
+          <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell">
+            Hit rate
+          </th>
+          <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell">
+            Picks
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {gm.classes.map((c) => (
+          <tr class="border-border border-b">
+            <th scope="row" class="px-2 py-2.5 font-normal">
+              <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="font-display text-3xl leading-none font-bold">{c.season}</span>
+                {teams.length > 1 && <TeamBadge code={c.team} />}
+                {c.provisional && <span class="text-label text-amber">Provisional</span>}
+              </span>
+              <span class="text-label text-secondary mt-1 block sm:hidden">
+                {points(c.perPick)}, {c.picks} {c.picks === 1 ? 'pick' : 'picks'}
+              </span>
+            </th>
+            <td class="px-2 text-center">
+              <GradeBadge grade={c.grade} />
+            </td>
+            {hasYears &&
+              (['1', '2', '3'] as const).map((year) => (
+                <td class="font-display px-1 text-center text-2xl font-semibold">
+                  {c.years[year] ?? (
+                    <span class="text-label text-secondary font-sans font-normal">
+                      <span class="sr-only">No grade</span>
+                      <span aria-hidden="true">n/a</span>
+                    </span>
+                  )}
+                </td>
+              ))}
+            <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+              {points(c.perPick)}
+            </td>
+            <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">
+              {percent(c.hitRate)}
+            </td>
+            <td class="hidden px-2 text-right font-mono tabular-nums sm:table-cell">{c.picks}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {hasYears && (
+      <p class="text-label text-secondary mt-3 max-w-prose">
+        Early grades use playing time and production, which we only have for drafts since 2013. The
+        grade now uses whole careers once a class has had three full seasons.
+      </p>
+    )}
+  </section>
+
+  <section class="mt-14 pb-16" aria-labelledby="tenure">
+    <h2 id="tenure" class={h2}>
+      Who ran these drafts
+    </h2>
+    <ul class="border-border mt-3 border-t">
+      {gm.tenures.map((tenure) => (
+        <li class="border-border border-b py-4">
+          <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <TeamBadge code={tenure.team} showName />
+            <span class="font-semibold">Drafts: {draftYears(tenure)}</span>
+            {controlNote(tenure) && (
+              <span class="text-amber text-label">{controlNote(tenure)}</span>
+            )}
+          </p>
+          <p class="text-secondary mt-2 max-w-prose">
+            {tenure.notes}
+            {tenure.authority === 'title' &&
+              ' Credited by job title: we have no source on who had final say.'}
+          </p>
+          <p class="text-label mt-1 flex flex-wrap gap-x-5">
+            <a href={tenure.sourceUrl} class={`${link} inline-flex min-h-11 items-center`}>
+              Wikipedia
+            </a>
+            {tenure.announcementUrl && (
+              <a href={tenure.announcementUrl} class={`${link} inline-flex min-h-11 items-center`}>
+                News of the move
+              </a>
+            )}
+          </p>
+        </li>
+      ))}
+    </ul>
+    <p class="text-secondary mt-4 max-w-prose">
+      Drafts are a team effort, and owners, coaches and scouts all have a say. A grade here goes to
+      whoever was in charge, not to the only person who mattered.
+    </p>
+    <p class="mt-4 flex flex-wrap gap-x-6">
+      <a href="/gm-grades" class={`${link} inline-flex min-h-11 items-center`}>
+        All GM grades
+      </a>
+      <a href={card} class={`${link} inline-flex min-h-11 items-center`}>
+        Share card (PNG)
+      </a>
+      <a href="/methodology#gm-grades" class={`${link} inline-flex min-h-11 items-center`}>
+        How GM grades work
+      </a>
+    </p>
+    <Credits />
+  </section>
+</BaseLayout>

@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { toSlots } from './baseline';
 import { loadSimulatorData } from './data';
 import { buildConfig, replayDraft } from './replay';
+import type { Regrade } from './regrades';
 import { buildReport, type MockReport } from './report';
 import type { SaveMockInput } from './schemas';
 import type { MockSettings } from './types';
@@ -67,6 +68,8 @@ export async function saveMock(userId: string, input: SaveMockInput): Promise<st
 export interface SharedMock {
   report: MockReport;
   settings: MockSettings;
+  /** One for each NFL season since that draft, oldest first. */
+  regrades: Regrade[];
 }
 
 export async function loadSharedMock(slug: string): Promise<SharedMock | null> {
@@ -78,6 +81,7 @@ export async function loadSharedMock(slug: string): Promise<SharedMock | null> {
   if (!row) return null;
   return {
     settings: row.settings_json,
+    regrades: row.regrades,
     report: {
       draftYear: row.draft_year,
       teams: row.user_teams,
