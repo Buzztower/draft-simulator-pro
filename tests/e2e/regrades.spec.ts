@@ -29,7 +29,7 @@ test('a mock shows its grades year by year', async ({ page, context, baseURL }, 
       settings_json: {
         teams: ['DET'],
         rounds: 3,
-        chaos: 'medium',
+        chaos: 'balanced',
         speed: 'fast',
         needs: {},
         cap: {},
