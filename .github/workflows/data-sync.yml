@@ -12,6 +12,9 @@ on:
     # Daily around the combine.
     - cron: '0 11 25-29 2 *'
     - cron: '0 11 1-15 3 *'
+    # Real picks, for checking ours against. nflverse usually has them days after the draft.
+    - cron: '0 12 30 4 *'
+    - cron: '0 12 1-10 5 *'
     # Monthly refit of the trade curve.
     - cron: '0 6 1 * *'
   workflow_dispatch:
@@ -23,6 +26,7 @@ on:
           - sync_games_and_order
           - sync_cfbd_prospects
           - sync_combine
+          - sync_draft_results
           - compute_trade_curve
           - seed_2027_baseline
       dry_run:
@@ -56,6 +60,7 @@ jobs:
             '') scripts="$SCRIPT" ;;
             '0 4 * * 2') scripts="sync_combine ${CFBD_API_KEY:+sync_cfbd_prospects}" ;;
             '0 11 25-29 2 *' | '0 11 1-15 3 *') scripts="sync_combine" ;;
+            '0 12 30 4 *' | '0 12 1-10 5 *') scripts="sync_draft_results" ;;
             '0 6 1 * *') scripts="compute_trade_curve" ;;
             *) scripts="sync_games_and_order" ;;
           esac

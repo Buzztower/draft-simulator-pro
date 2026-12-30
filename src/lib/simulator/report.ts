@@ -1,4 +1,4 @@
-import type { Grade, Position } from '@/lib/draft/display';
+import { ordinal, type Grade, type Position } from '@/lib/draft/display';
 import type { TeamCode } from '@/lib/draft/teams';
 import { DRAFT_YEAR } from '@/lib/draft/year';
 import { assetValue } from '@/lib/engine/cpuTrade';
@@ -34,8 +34,6 @@ export interface MockReport {
 
 export const sideValue = (assets: readonly DraftAsset[]) =>
   Math.round(assets.reduce((total, asset) => total + assetValue(asset), 0));
-
-const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`;
 
 /** "Pick 38", or "2028 1st from KC" for a future pick that started with another team. */
 export function assetLabel(asset: DraftAsset, owner?: TeamCode): string {

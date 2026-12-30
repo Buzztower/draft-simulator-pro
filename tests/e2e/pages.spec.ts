@@ -84,6 +84,17 @@ test('a team page starts a mock as that team', async ({ page }) => {
   await expect(page).toHaveURL(/\/simulator\?teams=ARI$/);
 });
 
+test('shared pages may be kept at the edge, and nothing personal is', async ({ request }) => {
+  const edge = async (path: string) =>
+    (await request.get(path, { maxRedirects: 0 })).headers()['cloudflare-cdn-cache-control'];
+  for (const path of ['/draft-order', '/teams/kc', '/teams', '/big-board', '/simulator']) {
+    expect(await edge(path), path).toBe('public, max-age=300, stale-while-revalidate=3600');
+  }
+  for (const path of ['/my-mocks', '/admin/draft-night', '/room/ABCDEF', '/teams/xyz']) {
+    expect(await edge(path), path).toBe('no-store');
+  }
+});
+
 test('unknown pages and teams are a 404', async ({ request }) => {
   for (const path of ['/teams/xyz', '/nothing-here']) {
     const response = await request.get(path);

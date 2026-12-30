@@ -1,15 +1,19 @@
 ---
 import { PUBLIC_SITE_URL } from 'astro:env/client';
+import AdSlot from '@/components/ads/AdSlot.astro';
 import ShareMock from '@/components/share/ShareMock.astro';
 import { MockReportView } from '@/components/ui/MockReportView';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import { canonicalUrl } from '@/lib/seo';
 import { shareDescription, shareTitle } from '@/lib/share';
 import { loadSharedMock } from '@/lib/simulator/mocks';
 import { settingsQuery } from '@/lib/simulator/settings';
 
 const mock = await loadSharedMock(Astro.params.slug ?? '');
-if (!mock) Astro.response.status = 404;
+// A saved mock never changes, but its owner can delete it.
+if (mock) cachePage(Astro, MINUTES);
+else Astro.response.status = 404;
 
 const url = canonicalUrl(Astro.url.pathname, PUBLIC_SITE_URL);
 const card = `/api/og/mock/${Astro.params.slug}.png`;
@@ -46,6 +50,7 @@ const link =
             </a>
           </div>
         </MockReportView>
+        <AdSlot />
         <ShareMock report={mock.report} url={url} image={card} />
       </Fragment>
     ) : (

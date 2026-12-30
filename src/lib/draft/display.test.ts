@@ -8,6 +8,7 @@ import {
   positionUnit,
   tradeBalance,
   valueDelta,
+  ordinal,
 } from './display';
 import { TEAMS } from './teams';
 
@@ -70,4 +71,20 @@ describe('tradeBalance', () => {
     expect(tradeBalance(500, 400)).toEqual({ percent: -20, net: -100, verdict: 'loss' });
     expect(tradeBalance(100, 0).percent).toBe(-100);
   });
+});
+
+it('writes places as words do', () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 102, 111, 233].map(ordinal)).toEqual([
+    '1st',
+    '2nd',
+    '3rd',
+    '4th',
+    '11th',
+    '12th',
+    '13th',
+    '21st',
+    '102nd',
+    '111th',
+    '233rd',
+  ]);
 });

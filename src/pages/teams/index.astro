@@ -2,13 +2,14 @@
 import { PUBLIC_SITE_URL } from 'astro:env/client';
 import PageHeader from '@/components/content/PageHeader.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import { TEAMS } from '@/lib/draft/teams';
 import { DRAFT_YEAR } from '@/lib/draft/year';
 import { loadDraftOrder } from '@/lib/order/load';
 import { breadcrumbs, teamPath } from '@/lib/seo';
 
 const { slots } = await loadDraftOrder();
-Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+cachePage(Astro, MINUTES);
 
 const divisions = [...Map.groupBy(TEAMS, (team) => `${team.conference} ${team.division}`)];
 ---

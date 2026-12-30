@@ -6,6 +6,7 @@ import BoardNotice from '@/components/ui/BoardNotice.astro';
 import { Input } from '@/components/ui/Field';
 import { PositionPill } from '@/components/ui/PositionPill';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import { boardHref, filterBoard, readBoardFilter, statLine } from '@/lib/board';
 import { POSITIONS } from '@/lib/draft/display';
 import { DRAFT_YEAR } from '@/lib/draft/year';
@@ -14,7 +15,7 @@ import { loadSimulatorData } from '@/lib/simulator/data';
 import type { SimProspect } from '@/lib/simulator/types';
 
 const { prospects } = await loadSimulatorData();
-Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+cachePage(Astro, MINUTES);
 
 const filter = readBoardFilter(Astro.url.searchParams);
 const shown = filterBoard(prospects, filter);

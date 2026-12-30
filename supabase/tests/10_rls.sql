@@ -1,7 +1,7 @@
 -- Behavioural checks for grants and RLS. Any failure raises and aborts.
 \ir helpers.sql
 
-select pg_temp.expect(count(*) = 19 and bool_and(relrowsecurity), 'RLS is on for all 19 tables')
+select pg_temp.expect(count(*) = 20 and bool_and(relrowsecurity), 'RLS is on for all 20 tables')
 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r';
 select pg_temp.expect(
   not exists (

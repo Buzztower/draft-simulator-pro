@@ -4,8 +4,9 @@ import Contact from '@/components/content/Contact.astro';
 import PageHeader from '@/components/content/PageHeader.astro';
 import Prose from '@/components/content/Prose.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, HOURS } from '@/lib/cache';
 
-Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+cachePage(Astro, HOURS);
 ---
 
 <BaseLayout

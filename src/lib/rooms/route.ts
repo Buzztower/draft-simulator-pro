@@ -3,6 +3,7 @@ import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/
 import type { z } from 'zod';
 import { ApiError } from '@/lib/admin/errors';
 import { json, readBody } from '@/lib/http';
+import { limitByAddress, limitByUser } from '@/lib/rateLimit';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface Caller {
@@ -20,6 +21,8 @@ interface Caller {
 export function roomRoute<S extends z.ZodType>(
   schema: S,
   handler: (caller: Caller, input: z.output<S>, context: APIContext) => Promise<unknown>,
+  /** Set on endpoints that create something, to stop floods. Picks must never wait in line. */
+  limit?: 'rooms',
 ): APIRoute {
   return async (context) => {
     const headers = new Headers();
@@ -28,9 +31,11 @@ export function roomRoute<S extends z.ZodType>(
         throw new ApiError(503, 'Draft rooms are not set up yet.');
       }
       const { request, cookies, params } = context;
+      if (limit) await limitByAddress(request);
       const supabase = createSupabaseServerClient({ request, cookies, responseHeaders: headers });
       const { data } = await supabase.auth.getUser();
       if (!data.user) throw new ApiError(401, 'Your session has ended. Reload the page.');
+      if (limit) await limitByUser(limit, data.user.id);
       const input = await readBody(request, schema);
       const caller = { userId: data.user.id, supabase, code: params.code ?? '' };
       return json((await handler(caller, input, context)) ?? { ok: true }, 200, headers);

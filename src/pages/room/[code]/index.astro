@@ -5,7 +5,7 @@ import { RoomLobby } from '@/components/islands/rooms/RoomLobby';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getVisitor } from '@/lib/auth/session';
 import type { TeamCode } from '@/lib/draft/teams';
-import { openBoard, openRoom, readInvite, savedName } from '@/lib/rooms/load';
+import { openBoard, openRoom, readInvite, realDraftStarted, savedName } from '@/lib/rooms/load';
 import { timerLabel } from '@/lib/rooms/types';
 import { loadSimulatorData } from '@/lib/simulator/data';
 
@@ -29,6 +29,8 @@ if (room && !drafting) {
   }
 }
 const name = invite && !room ? await savedName(visitor) : '';
+// Link previews are drawn for whoever has the link, and nobody previewing one is in the room.
+const hasScores = invite?.status === 'completed' && (await realDraftStarted());
 const title = invite ? (room ? room.name : `Join ${invite.name}`) : 'Room not found';
 ---
 
@@ -38,6 +40,11 @@ const title = invite ? (room ? room.name : `Join ${invite.name}`) : 'Room not fo
     invite
       ? `${invite.host ?? 'A friend'} invited you to a private 2027 NFL mock draft. Claim a team and draft together.`
       : 'We could not find that draft room.'
+  }
+  share={
+    hasScores
+      ? { image: { path: `/api/og/room/${code}.png`, alt: `${title}, with the standings` } }
+      : undefined
   }
   noindex
   fullWidth={!!drafting}

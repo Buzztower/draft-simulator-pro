@@ -32,8 +32,8 @@
   --color-special: #b8b58c;
 
   /* Type roles */
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow Condensed Fallback', 'Arial Narrow', sans-serif;
+  --font-sans: 'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --text-display: 4.5rem;
@@ -59,4 +59,44 @@
       opacity: 0.6;
     }
   }
+}
+
+/* Arial, resized to take up the room our fonts will, so text does not jump when they load. */
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  font-weight: 600 700;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 76.5%;
+  ascent-override: 130.72%;
+  descent-override: 26.14%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 106.14%;
+  ascent-override: 93.46%;
+  descent-override: 29.21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 108.23%;
+  ascent-override: 91.66%;
+  descent-override: 28.64%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 600;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 101.94%;
+  ascent-override: 97.31%;
+  descent-override: 30.41%;
+  line-gap-override: 0%;
 }

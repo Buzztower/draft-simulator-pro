@@ -1,11 +1,13 @@
 ---
 import { PUBLIC_SITE_URL } from 'astro:env/client';
+import AdSlot from '@/components/ads/AdSlot.astro';
 import Hint from '@/components/content/Hint.astro';
 import PageHeader from '@/components/content/PageHeader.astro';
 import TeamLink from '@/components/content/TeamLink.astro';
 import Via from '@/components/content/Via.astro';
 import { PositionPill } from '@/components/ui/PositionPill';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import { NEED_POSITIONS } from '@/lib/draft/needs';
 import { getTeam, type TeamCode } from '@/lib/draft/teams';
 import { DRAFT_YEAR } from '@/lib/draft/year';
@@ -15,7 +17,7 @@ import { breadcrumbs, draftEvent } from '@/lib/seo';
 import { loadSimulatorData } from '@/lib/simulator/data';
 
 const [order, { teams }] = await Promise.all([loadDraftOrder(), loadSimulatorData()]);
-Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+cachePage(Astro, MINUTES);
 
 const rounds = [...Map.groupBy(order.slots, (slot) => slot.round)];
 const [, firstRound = []] = rounds[0] ?? [];
@@ -153,6 +155,8 @@ const heading = 'px-2 py-2 font-medium';
       </tbody>
     </table>
   </section>
+
+  <AdSlot />
 
   {rounds.slice(1).map(([round, slots]) => (
     <section class="mt-14" aria-labelledby={`round-${round}`}>

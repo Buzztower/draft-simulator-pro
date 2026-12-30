@@ -1,4 +1,5 @@
 import cloudflare from '@astrojs/cloudflare';
+import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, envField } from 'astro/config';
@@ -11,6 +12,9 @@ export default defineConfig({
   // Keeps the space where a line of text breaks before a link. The default drops it.
   compressHTML: true,
   adapter: cloudflare({ imageService: 'passthrough' }),
+  // Turns on Cloudflare's cache in front of the Worker. A response is stored only when its route
+  // calls cache.set(), so anything about one visitor stays out of it.
+  cache: { provider: cacheCloudflare() },
   integrations: [react()],
   vite: { plugins: [tailwindcss()] },
   env: {
@@ -45,6 +49,12 @@ export default defineConfig({
         context: 'client',
         access: 'public',
         optional: true,
+      }),
+      // Shows the space reserved for ads on summary pages. Off until there are ads to put there.
+      PUBLIC_AD_SLOTS: envField.boolean({
+        context: 'client',
+        access: 'public',
+        default: false,
       }),
       // Bypasses RLS. Read at runtime from Worker secrets, never bundled.
       SUPABASE_SECRET_KEY: envField.string({
