@@ -1,0 +1,58 @@
+---
+import SignIn from '@/components/admin/SignIn.astro';
+import type { AdminSession } from '@/lib/admin/auth';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  session: AdminSession;
+}
+
+const { title, session } = Astro.props;
+const tabs = [
+  { href: '/admin', label: 'Draft order' },
+  { href: '/admin/teams', label: 'Teams' },
+  { href: '/admin/board', label: 'Big board' },
+];
+const path = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<BaseLayout title={`${title} | DraftSimulatorPro`} description="Admin console" noindex>
+  {session.status === 'admin' ? (
+    <div class="py-8 sm:py-10">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 class="font-display text-title font-bold">{title}</h1>
+        <form
+          method="post"
+          action="/api/auth/sign-out"
+          class="text-label text-secondary flex items-center gap-3"
+        >
+          <span class="max-w-52 truncate sm:max-w-none">{session.email}</span>
+          <button class="text-primary min-h-11 px-1 font-medium underline underline-offset-4">
+            Sign out
+          </button>
+        </form>
+      </div>
+      <nav aria-label="Admin" class="border-border mt-4 border-b">
+        <ul class="-mb-px flex">
+          {tabs.map(({ href, label }) => (
+            <li>
+              <a
+                href={href}
+                aria-current={path === href ? 'page' : undefined}
+                class="text-label text-secondary hover:text-primary aria-[current=page]:border-emerald aria-[current=page]:text-primary inline-flex min-h-11 items-center border-b-2 border-transparent px-4 font-semibold transition-colors"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="pt-6">
+        <slot />
+      </div>
+    </div>
+  ) : (
+    <SignIn session={session} />
+  )}
+</BaseLayout>

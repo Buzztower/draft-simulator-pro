@@ -1,0 +1,15 @@
+---
+import { DraftOrderAdmin } from '@/components/islands/admin/DraftOrderAdmin';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession } from '@/lib/admin/auth';
+import { loadDraftOrder } from '@/lib/admin/draftOrder';
+
+const session = await getAdminSession(Astro, Astro.response.headers);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (session.status !== 'admin') Astro.response.status = session.status === 'forbidden' ? 403 : 401;
+const initial = session.status === 'admin' ? await loadDraftOrder(session.supabase) : null;
+---
+
+<AdminLayout title="Draft order" session={session}>
+  {initial && <DraftOrderAdmin client:load initial={initial} />}
+</AdminLayout>
