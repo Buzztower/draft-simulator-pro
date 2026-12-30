@@ -1,0 +1,12 @@
+dist
+.astro
+.wrangler
+node_modules
+package-lock.json
+worker-configuration.d.ts
+CLAUDE.md
+scripts/pipeline
+test-results
+playwright-report
+screenshots
+coverage

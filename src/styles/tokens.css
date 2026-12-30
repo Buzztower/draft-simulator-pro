@@ -1,0 +1,21 @@
+/* Placeholder tokens from CLAUDE.md. Phase 1 finalizes these alongside /style-guide. */
+@theme {
+  --color-canvas: #0b0e14;
+  --color-surface: #121722;
+  --color-elevated: #1a2130;
+  --color-border: #263042;
+
+  --color-primary: #f3f6fa;
+  --color-secondary: #94a3b8;
+  /* About 4:1 on canvas, below AA for body text. Use for large or decorative text only. */
+  --color-muted: #64748b;
+
+  --color-emerald: #10b981;
+  --color-amber: #f59e0b;
+  --color-red: #ef4444;
+  --color-cyan: #38bdf8;
+
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
