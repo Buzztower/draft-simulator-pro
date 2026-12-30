@@ -19,21 +19,33 @@ export interface PickCardProps {
   /** Omit while the pick has not been made. */
   player?: PickedPlayer;
   onTheClock?: boolean;
+  /** Marks the user's own picks in a list of everyone's. */
+  mine?: boolean;
   /** Turns the player name into a link that covers the whole card. */
   href?: string;
   preview?: 'hover' | 'focus';
 }
 
 export function PickCard(props: PickCardProps) {
-  const { overall, round, pickInRound, team, player, onTheClock = false, href, preview } = props;
+  const {
+    overall,
+    round,
+    pickInRound,
+    team,
+    player,
+    onTheClock = false,
+    href,
+    preview,
+    mine,
+  } = props;
   const delta = player && valueDelta(overall, player.boardRank);
   return (
     <article
       data-preview={preview}
-      aria-label={`Pick ${overall}`}
+      aria-label={`Pick ${overall}${mine ? ', yours' : ''}`}
       className={`relative grid min-h-18 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border px-3 py-2.5 transition-colors ${
         onTheClock ? 'border-emerald bg-surface' : 'border-border bg-surface'
-      } ${player || onTheClock ? '' : 'border-dashed'} ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
+      } ${player || onTheClock ? '' : 'border-dashed'} ${mine ? 'border-l-3 border-l-primary' : ''} ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
     >
       <div className="text-center">
         <p

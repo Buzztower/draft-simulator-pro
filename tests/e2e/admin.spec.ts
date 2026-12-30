@@ -46,6 +46,10 @@ test('every admin endpoint answers 401 when signed out', async ({ request }) => 
   }
 });
 
+/** Clicks before the island loads are lost, which shows up when the machine is busy. */
+const hydrated = (page: Page) =>
+  page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+
 test.describe('signed in', () => {
   test.skip(!local, 'needs a local Supabase');
   test.describe.configure({ mode: 'serial' });
@@ -142,6 +146,7 @@ test.describe('signed in', () => {
     test('a trade changes the draft order', async ({ page, baseURL }) => {
       await signIn(page, baseURL!, true);
       await page.goto('/admin');
+      await hydrated(page);
       await page.getByRole('button', { name: 'Round 2' }).click();
       const order = page.getByRole('region', { name: '2027 order' });
       await expect(order.getByText('From BUF')).toHaveCount(0);
@@ -169,6 +174,7 @@ test.describe('signed in', () => {
     test('a compensatory pick joins the end of its round', async ({ page, baseURL }) => {
       await signIn(page, baseURL!, true);
       await page.goto('/admin');
+      await hydrated(page);
       await page.getByRole('button', { name: 'Round 4', exact: true }).click();
       const form = page.getByRole('form', { name: 'Add a compensatory pick' });
       await form.getByLabel('Round').selectOption('4');
@@ -186,6 +192,7 @@ test.describe('signed in', () => {
     test('cap space and needs are kept', async ({ page, baseURL }) => {
       await signIn(page, baseURL!, true);
       await page.goto('/admin/teams');
+      await hydrated(page);
       const row = page.getByRole('listitem').filter({ hasText: 'Detroit Lions' });
       const cap = row.getByLabel('Cap $M');
       const need = row.getByLabel('Lions QB');
@@ -210,6 +217,7 @@ test.describe('signed in', () => {
     test('the board can be imported, searched, reordered and edited', async ({ page, baseURL }) => {
       await signIn(page, baseURL!, true);
       await page.goto('/admin/board');
+      await hydrated(page);
       await page.getByRole('button', { name: 'Import CSV' }).click();
       const form = page.getByRole('form', { name: 'Import a board' });
       await form.getByLabel('Or paste it here').fill('rank,name,position,school\n1,E2E One,ZZ,U');

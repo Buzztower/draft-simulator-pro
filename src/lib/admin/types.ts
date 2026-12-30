@@ -1,21 +1,8 @@
 import type { Position } from '@/lib/draft/display';
+import { NEED_POSITIONS, type NeedPosition } from '@/lib/draft/needs';
 import type { TeamCode } from '@/lib/draft/teams';
 
-/** Positions a team can need. Specialists are left out. */
-export const NEED_POSITIONS = [
-  'QB',
-  'RB',
-  'WR',
-  'TE',
-  'OT',
-  'IOL',
-  'EDGE',
-  'DT',
-  'LB',
-  'CB',
-  'S',
-] as const satisfies readonly Position[];
-export type NeedPosition = (typeof NEED_POSITIONS)[number];
+export { NEED_POSITIONS, type NeedPosition };
 
 export interface TradedPickRow {
   id: number;

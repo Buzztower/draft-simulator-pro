@@ -10,6 +10,10 @@ export interface DraftBoardShellProps {
   /** The panel shown when there is only room for one. */
   view: DraftView;
   onViewChange: (view: DraftView) => void;
+  /** Panels that scroll their own content, such as a virtualized list. */
+  selfScrolling?: readonly DraftView[];
+  /** Floats over the panels, for something that needs an answer. */
+  overlay?: ReactNode;
 }
 
 const placement: Record<DraftView, string> = {
@@ -23,7 +27,14 @@ const placement: Record<DraftView, string> = {
  * Fills its parent's height. Layout follows the width of the container, not the
  * viewport: three columns from 56rem, otherwise one panel with a view switcher.
  */
-export function DraftBoardShell({ clockBar, panels, view, onViewChange }: DraftBoardShellProps) {
+export function DraftBoardShell({
+  clockBar,
+  panels,
+  view,
+  onViewChange,
+  selfScrolling = [],
+  overlay,
+}: DraftBoardShellProps) {
   return (
     <div className="@container h-full bg-canvas">
       <div className="flex h-full flex-col">
@@ -49,22 +60,25 @@ export function DraftBoardShell({ clockBar, panels, view, onViewChange }: DraftB
             ))}
           </ul>
         </nav>
-        <div className="min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="relative min-h-0 flex-1 @4xl:grid @4xl:grid-cols-[18.5rem_minmax(0,1fr)_18.5rem] @4xl:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]">
           {DRAFT_VIEWS.map((name) => (
             <section
               key={name}
               aria-label={name}
-              tabIndex={0}
-              className={`relative h-full min-h-0 overflow-y-auto border-border p-4 -outline-offset-2! @4xl:block ${placement[name]} ${
-                name === view ? '' : 'hidden'
+              tabIndex={selfScrolling.includes(name) ? undefined : 0}
+              className={`relative h-full min-h-0 border-border p-4 -outline-offset-2! ${placement[name]} ${
+                selfScrolling.includes(name)
+                  ? `flex-col overflow-hidden @4xl:flex ${name === view ? 'flex' : 'hidden'}`
+                  : `overflow-y-auto @4xl:block ${name === view ? '' : 'hidden'}`
               }`}
             >
-              <h3 className="mb-3 hidden font-display text-heading font-semibold @4xl:block">
+              <h2 className="mb-3 hidden font-display text-heading font-semibold @4xl:block">
                 {name}
-              </h3>
+              </h2>
               {panels[name]}
             </section>
           ))}
+          {overlay}
         </div>
       </div>
     </div>
