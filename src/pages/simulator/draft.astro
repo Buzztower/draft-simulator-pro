@@ -1,0 +1,32 @@
+---
+import { DraftRoom } from '@/components/islands/DraftRoom';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { loadSimulatorData } from '@/lib/simulator/data';
+import { readSettings } from '@/lib/simulator/schemas';
+import { settingsQuery } from '@/lib/simulator/settings';
+
+const settings = readSettings(Astro.url.searchParams);
+if (!settings) return Astro.redirect('/simulator', 302);
+// The seed goes in the URL, so a reload continues the same draft instead of starting another.
+if (!Astro.url.searchParams.has('seed')) {
+  const [seed] = crypto.getRandomValues(new Uint32Array(1));
+  return Astro.redirect(`/simulator/draft?${settingsQuery({ ...settings, seed })}`, 302);
+}
+const data = await loadSimulatorData();
+---
+
+<BaseLayout
+  title="Draft room | DraftSimulatorPro"
+  description="Your mock draft room for the 2027 NFL Draft."
+  noindex
+  fullWidth
+>
+  <h1 class="sr-only">Draft room</h1>
+  <DraftRoom
+    client:load
+    settings={settings}
+    teams={data.teams}
+    slots={data.slots.filter((slot) => slot.round <= settings.rounds)}
+    prospects={data.prospects}
+  />
+</BaseLayout>

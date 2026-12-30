@@ -119,7 +119,7 @@ export function DraftRoomPreview({ initialView = 'Prospects' }: { initialView?: 
               <PickCard overall={38} round={2} pickInRound={6} team={SAMPLE_USER_TEAM} />
             </div>
             <div>
-              <h4 className="text-label font-semibold">Team needs</h4>
+              <h3 className="text-label font-semibold">Team needs</h3>
               <ul className="mt-2 grid gap-2">
                 {NEEDS.map((need) => (
                   <li key={need.position} className="flex items-center justify-between">

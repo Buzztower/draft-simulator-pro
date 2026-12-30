@@ -11,3 +11,12 @@ export function createRng(seed: number): Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/**
+ * An independent stream for one decision. Each pick gets its own, so skipping an offer or
+ * changing the speed never shifts what happens later in the draft.
+ */
+export function createRngFor(seed: number, stream: 'pick' | 'offer', index: number): Rng {
+  const salt = stream === 'pick' ? 0x9e3779b1 : 0x85ebca77;
+  return createRng((Math.imul(seed ^ salt, 0xc2b2ae35) ^ Math.imul(index, 0x27d4eb2f)) >>> 0);
+}
