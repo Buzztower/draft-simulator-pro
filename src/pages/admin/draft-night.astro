@@ -1,0 +1,17 @@
+---
+import { DraftNightConsole } from '@/components/islands/admin/DraftNightConsole';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession } from '@/lib/admin/auth';
+import { loadDraftNight } from '@/lib/admin/realDraft';
+import { DRAFT_STARTS_AT } from '@/lib/draft/year';
+
+const session = await getAdminSession(Astro, Astro.response.headers);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (session.status !== 'admin') Astro.response.status = session.status === 'forbidden' ? 403 : 401;
+const initial = session.status === 'admin' ? await loadDraftNight(session.supabase) : null;
+const rehearsing = Date.now() < Date.parse(DRAFT_STARTS_AT);
+---
+
+<AdminLayout title="Draft night" session={session}>
+  {initial && <DraftNightConsole client:load initial={initial} rehearsing={rehearsing} />}
+</AdminLayout>

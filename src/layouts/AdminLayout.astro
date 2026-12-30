@@ -13,6 +13,7 @@ const tabs = [
   { href: '/admin', label: 'Draft order' },
   { href: '/admin/teams', label: 'Teams' },
   { href: '/admin/board', label: 'Big board' },
+  { href: '/admin/draft-night', label: 'Draft night' },
 ];
 const path = Astro.url.pathname.replace(/\/$/, '');
 ---
@@ -34,13 +35,13 @@ const path = Astro.url.pathname.replace(/\/$/, '');
         </form>
       </div>
       <nav aria-label="Admin" class="border-border mt-4 border-b">
-        <ul class="-mb-px flex">
+        <ul class="-mb-px flex overflow-x-auto">
           {tabs.map(({ href, label }) => (
             <li>
               <a
                 href={href}
                 aria-current={path === href ? 'page' : undefined}
-                class="text-label text-secondary hover:text-primary aria-[current=page]:border-emerald aria-[current=page]:text-primary inline-flex min-h-11 items-center border-b-2 border-transparent px-4 font-semibold transition-colors"
+                class="text-label text-secondary hover:text-primary aria-[current=page]:border-emerald aria-[current=page]:text-primary inline-flex min-h-11 items-center border-b-2 border-transparent px-3 font-semibold whitespace-nowrap transition-colors sm:px-4"
               >
                 {label}
               </a>

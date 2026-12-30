@@ -18,8 +18,13 @@ const ENDPOINTS = [
   ['POST', 'prospects/move'],
   ['POST', 'prospects/import'],
   ['PATCH', 'prospects/00000000-0000-4000-8000-000000000000'],
+  ['GET', 'draft-picks'],
+  ['POST', 'draft-picks'],
+  ['DELETE', 'draft-picks'],
+  ['GET', 'draft-picks/reconcile'],
+  ['POST', 'draft-picks/reconcile'],
 ] as const;
-const PAGES = ['/admin', '/admin/teams', '/admin/board'];
+const PAGES = ['/admin', '/admin/teams', '/admin/board', '/admin/draft-night'];
 
 for (const path of PAGES) {
   test(`${path} answers 401 when signed out`, async ({ page }) => {
@@ -70,6 +75,7 @@ test.describe('signed in', () => {
       ['/admin', 'admin-order'],
       ['/admin/teams', 'admin-teams'],
       ['/admin/board', 'admin-board'],
+      ['/admin/draft-night', 'admin-draft-night'],
     ] as const) {
       expect((await page.goto(path))?.status()).toBe(200);
       await page.evaluate(() => document.fonts.ready);

@@ -5,14 +5,12 @@
 import { SUPABASE_SECRET_KEY } from 'astro:env/server';
 import { ApiError } from '@/lib/admin/errors';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import type { RoomBoard, RoomSnapshot } from './types';
+import { ROOM_CODE, type RoomBoard, type RoomSnapshot } from './types';
 
 export interface StoredRoom extends RoomSnapshot {
   /** Null in the lobby. */
   board: (RoomBoard & { seed: number }) | null;
 }
-
-export const ROOM_CODE = /^[A-Z0-9]{6}$/;
 
 const STATUS: Record<string, number> = { DR404: 404, DR409: 409, DR422: 422 };
 

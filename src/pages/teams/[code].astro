@@ -3,7 +3,9 @@ import { PUBLIC_SITE_URL } from 'astro:env/client';
 import TeamLink from '@/components/content/TeamLink.astro';
 import Via from '@/components/content/Via.astro';
 import { PositionPill } from '@/components/ui/PositionPill';
+import AdSlot from '@/components/ads/AdSlot.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import { formatSlot } from '@/lib/draft/display';
 import { DEFAULT_NEED, NEED_LABELS, NEED_POSITIONS } from '@/lib/draft/needs';
 import { getTeam, TEAMS } from '@/lib/draft/teams';
@@ -21,7 +23,7 @@ const team = getTeam(code);
 if (param !== param.toLowerCase()) return Astro.redirect(teamPath(team), 301);
 
 const [order, data] = await Promise.all([loadDraftOrder(), loadSimulatorData()]);
-Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+cachePage(Astro, MINUTES);
 
 const picks = order.slots.filter((slot) => slot.team === code);
 const gone = order.slots.filter((slot) => slot.from === code && slot.team !== code);
@@ -196,6 +198,8 @@ const facts: [string, string][] = [
       </p>
     </section>
   </div>
+
+  <AdSlot />
 
   <nav class="border-border mt-14 border-t pt-8 pb-16" aria-labelledby="division">
     <h2 id="division" class="font-display text-heading font-semibold">

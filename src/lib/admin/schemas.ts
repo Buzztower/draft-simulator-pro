@@ -68,3 +68,31 @@ export const boardImportSchema = z.strictObject({
   csv: z.string().min(1, 'The file is empty').max(500_000, 'The file is too large'),
   removePlaceholders: z.boolean(),
 });
+
+const overall = z.int().min(1).max(300);
+
+/** A real pick: someone from the board by id, or a player who was not on it. */
+export const realPickSchema = z
+  .strictObject({
+    overall,
+    round: z.int().min(1).max(7),
+    team: teamCode,
+    prospectId: z.uuid().nullish(),
+    player: z
+      .strictObject({
+        name: text(80).min(2, 'Enter the player’s name'),
+        position: z.enum(POSITIONS),
+        school: text(80).transform((value) => value || null),
+      })
+      .nullish(),
+  })
+  .refine((pick) => !pick.prospectId !== !pick.player, 'Choose a player or type one in');
+export type RealPickInput = z.infer<typeof realPickSchema>;
+
+export const removeRealPickSchema = z.union([
+  z.strictObject({ overall }),
+  z.strictObject({ rehearsal: z.literal(true) }),
+]);
+export const useNflverseSchema = z.strictObject({
+  overalls: z.array(overall).min(1).max(300),
+});

@@ -1,12 +1,16 @@
 ---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import RoomScores from '@/components/rooms/RoomScores.astro';
+import ShareRoom from '@/components/rooms/ShareRoom.astro';
 import { GradeBadge } from '@/components/ui/GradeBadge';
 import { PositionPill } from '@/components/ui/PositionPill';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getVisitor } from '@/lib/auth/session';
 import { valueDelta } from '@/lib/draft/display';
-import { openBoard, openRoom } from '@/lib/rooms/load';
+import { latePicks, loadRealPicks, openBoard, openRoom } from '@/lib/rooms/load';
 import { roomStandings, type Standing } from '@/lib/rooms/report';
+import { cardVersion, scoreAgainstReality } from '@/lib/rooms/scores';
 
 const code = (Astro.params.code ?? '').toUpperCase();
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -15,16 +19,23 @@ const room = await openRoom(visitor, code);
 // Not in the room, or no draft yet: the room page knows what to say.
 if (!visitor || !room || room.status === 'lobby') return Astro.redirect(`/room/${code}`, 302);
 
-const showReal = Astro.url.searchParams.get('view') === 'real';
-const standings = roomStandings(room, await openBoard(visitor, room.id));
+const done = room.status === 'completed';
+const [board, real] = await Promise.all([openBoard(visitor, room.id), loadRealPicks()]);
+// Once the real draft is under way, that is what people come here for.
+const view = Astro.url.searchParams.get('view');
+const showReal = view === 'real' || (view !== 'grades' && done && real.length > 0);
+const standings = showReal ? [] : roomStandings(room, board);
+const result =
+  showReal && done && real.length > 0
+    ? scoreAgainstReality(room, board, real, await latePicks(visitor, room.id))
+    : null;
 const tradeCount = ({ member, report }: Pick<Standing, 'member' | 'report'>) =>
   report.trades.filter((trade) =>
     member.teams.some((team) => team === trade.userTeam || team === trade.cpuTeam),
   ).length;
-const done = room.status === 'completed';
 const base = `/room/${code}/leaderboard`;
 const tabs = [
-  { href: base, label: 'Draft grades', current: !showReal },
+  { href: `${base}?view=grades`, label: 'Draft grades', current: !showReal },
   { href: `${base}?view=real`, label: 'Bragging rights', current: showReal },
 ];
 ---
@@ -59,13 +70,29 @@ const tabs = [
     </nav>
 
     {showReal ? (
-      <section class="max-w-prose py-10">
-        <h2 class="font-display text-title font-semibold">Unlocks on draft night</h2>
-        <p class="text-secondary mt-3">
-          The 2027 draft starts April 29. Once the real picks are in, this page scores everyone's
-          calls against them and settles who knew best.
-        </p>
-      </section>
+      <div data-live-scores>
+        {result ? (
+          <Fragment>
+            <RoomScores result={result} entered={real.length} visitorId={visitor.id} />
+            <ShareRoom
+              code={code}
+              url={new URL(`/room/${code}`, PUBLIC_SITE_URL).href}
+              version={cardVersion(result, real.length)}
+            />
+          </Fragment>
+        ) : (
+          <section class="max-w-prose py-10">
+            <h2 class="font-display text-title font-semibold">
+              {done ? 'Unlocks on draft night' : 'Finish your draft first'}
+            </h2>
+            <p class="text-secondary mt-3">
+              {done
+                ? "The 2027 draft starts April 29. Once the real picks are in, this page scores everyone's calls against them and settles who knew best."
+                : 'Only finished rooms are scored against the real draft. Picks made after it starts on April 29 score nothing.'}
+            </p>
+          </section>
+        )}
+      </div>
     ) : (
       <ol>
         {standings.map(({ place, member, report }) => (
@@ -152,3 +179,10 @@ const tabs = [
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  import { watchRealDraft } from '@/lib/rooms/liveScores';
+
+  const live = document.querySelector<HTMLElement>('[data-live-scores]');
+  if (live) watchRealDraft(live);
+</script>

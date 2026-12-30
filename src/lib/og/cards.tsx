@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { gradeTone, positionUnit, type Grade, type Position } from '@/lib/draft/display';
 import { getTeam, TEAMS, type TeamCode } from '@/lib/draft/teams';
+import { whereabouts, type RoomResult } from '@/lib/rooms/scores';
 import { signed, type MockCardModel } from '@/lib/share';
 import { DISCLAIMER, SITE_DOMAIN } from '@/lib/site';
 import { CARD, color, display, mono, sans } from './theme';
@@ -309,6 +310,150 @@ export function MockCard({ card }: { card: MockCardModel }) {
           {picks.length === 0 && (
             <div style={{ fontFamily: display, fontWeight: 700, fontSize: 52 }}>
               Traded away every pick
+            </div>
+          )}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+const CARD_PLACES = 6;
+
+/**
+ * Text people typed. The card's fonts cover Latin letters only, so anything else is left out
+ * rather than drawn as empty boxes.
+ */
+export const drawable = (text: string, instead: string) =>
+  text
+    .normalize('NFC')
+    .replace(/[^\u0020-\u007e\u00a0-\u017f\u2018-\u201d]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim() || instead;
+
+/** How a room did against the real draft. */
+export function RoomCard({
+  name,
+  result,
+  entered,
+}: {
+  name: string;
+  result: RoomResult<{ name: string }>;
+  entered: number;
+}) {
+  const { standings, crystalBall, through } = result;
+  const shown = standings.slice(0, CARD_PLACES);
+  const more = standings.length - shown.length;
+  const rowHeight = Math.min(112, Math.floor((ROWS_HEIGHT - (more > 0 ? 36 : 0)) / shown.length));
+  const size = Math.min(56, rowHeight * 0.6);
+  return (
+    <Frame>
+      <div style={{ display: 'flex', flex: 1 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            width: 440,
+            padding: '36px 28px 34px 40px',
+            background: color.surface,
+            borderLeft: `8px solid ${color.emerald}`,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontSize: 26, color: color.secondary }}>
+              {`Room results, ${entered} real ${entered === 1 ? 'pick' : 'picks'} in`}
+            </div>
+            <div
+              style={{
+                display: 'block',
+                lineClamp: 3,
+                marginTop: 8,
+                fontFamily: display,
+                fontWeight: 700,
+                fontSize: name.length > 22 ? 56 : 76,
+                lineHeight: 1,
+                wordBreak: 'break-word',
+              }}
+            >
+              {drawable(name, 'Draft room')}
+            </div>
+          </div>
+          {crystalBall && (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ fontSize: 24, color: color.emerald }}>Crystal Ball</div>
+              <div
+                style={{
+                  ...oneLine,
+                  fontFamily: display,
+                  fontWeight: 700,
+                  fontSize: 46,
+                  lineHeight: 1.2,
+                }}
+              >
+                {drawable(crystalBall.by.name, 'A friend')}
+              </div>
+              <div style={{ ...oneLine, fontSize: 22 }}>
+                {`${crystalBall.outcome.pick.name} to ${crystalBall.outcome.pick.team} at ${crystalBall.outcome.pick.overall}`}
+              </div>
+              <div style={{ ...oneLine, fontSize: 22, color: color.secondary }}>
+                {whereabouts(crystalBall.outcome, through)}
+              </div>
+            </div>
+          )}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            flex: 1,
+            padding: '0 48px 0 28px',
+          }}
+        >
+          {shown.map(({ place, entry, total }, index) => (
+            <div
+              key={index}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 24,
+                height: rowHeight,
+                borderBottom: `1px solid ${color.border}`,
+                fontFamily: display,
+                fontWeight: 700,
+                fontSize: size,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  width: 64,
+                  color: place === 1 ? color.emerald : color.secondary,
+                }}
+              >
+                {place}
+              </div>
+              <div style={{ ...oneLine, flex: 1 }}>{drawable(entry.name, 'A friend')}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                {total}
+                <div
+                  style={{
+                    fontFamily: sans,
+                    fontWeight: 500,
+                    fontSize: 20,
+                    color: color.secondary,
+                  }}
+                >
+                  pts
+                </div>
+              </div>
+            </div>
+          ))}
+          {more > 0 && (
+            <div style={{ marginTop: 10, marginLeft: 88, fontSize: 20, color: color.secondary }}>
+              {`and ${more} more`}
             </div>
           )}
         </div>

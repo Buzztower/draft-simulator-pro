@@ -24,14 +24,14 @@ npm run test:db        # needs a disposable Postgres, see supabase/tests/run.sh
 
 ### Tests with a database
 
-Draft rooms, the signed-in half of `tests/e2e/admin.spec.ts` and saving a mock need a local Supabase, which needs Docker. Without one, the room and admin tests are skipped and the simulator test ends at the report in the draft room.
+Draft rooms, the draft-night console, the signed-in half of `tests/e2e/admin.spec.ts` and saving a mock need a local Supabase, which needs Docker. Without one, the room and admin tests are skipped and the simulator test ends at the report in the draft room.
 
 ```sh
 npm run supabase:start
 set -a; eval "$(npm run -s supabase:env)"; set +a
 npm run supabase:seed   # runs the pipeline against it
 npm run -s supabase:env | grep SECRET > .dev.vars   # the Worker's secrets
-npx playwright test e2e/admin e2e/simulator e2e/rooms
+npx playwright test e2e/admin e2e/simulator e2e/rooms e2e/draft-night
 ```
 
 ## Simulator
@@ -60,18 +60,43 @@ Rooms and accounts need these settings in the Supabase project:
 - Your own SMTP server for sign-in emails. The built-in one only sends a few an hour.
 - For Google: set up the provider, turn on manual linking so guests can keep their account, and build with `PUBLIC_GOOGLE_SIGN_IN=true`.
 
+## Draft night
+
+`/admin/draft-night` is where the real 2027 picks go in. Finished rooms are scored against them on their leaderboard, under Bragging rights. Open leaderboards update by themselves.
+
+Before the draft:
+
+1. Load the final board with Import CSV on `/admin/board`. A mocked player only scores if the real pick is entered as that same player.
+2. Add the compensatory picks on `/admin`, so pick numbers after round 3 line up.
+3. Check `DRAFT_STARTS_AT` in `src/lib/draft/year.ts`. Room picks made after it score nothing.
+4. Rehearse. Before that time the console marks entries as tests and has a button to clear them all.
+
+During it, type part of a name and press Enter. The next pick and its team are filled in; change the team if the pick was traded. A pick that fails to save stays on the list with a button to try again.
+
+Afterwards, `sync_draft_results.py` copies the draft from nflverse once a day from April 30 to May 10. "Check picks" lists every difference, and nothing changes until an admin takes nflverse's version.
+
+The points are in `src/lib/engine/roomScoring.ts`. Each pick earns its best rule once, and scores are worked out when a page is read, never stored.
+
+## Traffic
+
+- Pages that are the same for everyone call `cachePage()` from `src/lib/cache.ts`: five minutes for the draft order, teams, big board, simulator setup and saved mocks, an hour for the rest. After an edit in `/admin`, those pages can be up to five minutes behind. A page nobody has opened for a while can show its first visitor a copy up to an hour old.
+- This turns on Cloudflare's cache in front of the Worker. With it on, Cloudflare counts requests for static files as Worker requests too.
+- `POST /api/mocks` and `POST /api/rooms` allow 10 a minute per person and 60 a minute per address, set in `wrangler.jsonc`. Cloudflare counts these per location, so they stop floods and are not exact.
+- `PUBLIC_AD_SLOTS=true` at build time shows the space reserved for ads on the draft order, team and saved mock pages. No ads are wired up.
+- `src/lib/plan.ts` lists what each plan includes. Everything is open for now.
+
 ## Share cards
 
-`/api/og/mock/[slug].png` draws a saved mock as a 1200 by 630 PNG, and `/api/og/site.png` is the card for every other page. The designs are in `src/lib/og/cards.tsx`. Satori lays them out and resvg turns them into pixels, both as Wasm.
+`/api/og/mock/[slug].png` draws a saved mock as a 1200 by 630 PNG, and `/api/og/room/[code].png` a finished room's standings against the real draft, and `/api/og/site.png` is the card for every other page. The designs are in `src/lib/og/cards.tsx`. Satori lays them out and resvg turns them into pixels, both as Wasm.
 
 - Drawing a card takes more CPU time than the 10 ms per request on Cloudflare's free Workers plan, so production needs the paid plan.
-- Cards are cached at the edge for a week with the Cache API, which only works on a custom domain, not on workers.dev.
+- Cards are cached at the edge (a week, or a minute for rooms) with the Cache API, which only works on a custom domain, not on workers.dev.
 - Links and card addresses use `PUBLIC_SITE_URL`, so set it to the address people visit.
 - After updating a `@fontsource` package, run `uv run scripts/build-og-fonts.py`.
 
 ## Analytics
 
-Set `PUBLIC_PLAUSIBLE_DOMAIN` at build time to count `mock_started`, `trade_completed`, `mock_completed`, `mock_shared`, `room_created` and `room_joined` in Plausible. Without it nothing is sent.
+Set `PUBLIC_PLAUSIBLE_DOMAIN` at build time to count `mock_started`, `trade_completed`, `mock_completed`, `mock_shared`, `room_created`, `room_joined` and `room_shared` in Plausible. Without it nothing is sent.
 
 ## Data and admin
 

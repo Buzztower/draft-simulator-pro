@@ -94,3 +94,9 @@ export function tradeBalance(youSend: number, youGet: number): TradeBalance {
   if (Math.abs(percent) <= EVEN_TRADE_PERCENT) return { percent, net, verdict: 'even' };
   return { percent, net, verdict: net > 0 ? 'gain' : 'loss' };
 }
+
+/** 1 -> "1st", 12 -> "12th", 23 -> "23rd" */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${(!teen && ['', 'st', 'nd', 'rd'][n % 10]) || 'th'}`;
+}

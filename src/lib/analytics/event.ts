@@ -5,6 +5,7 @@ export interface AnalyticsEvents {
   mock_completed: { rounds: number; grade: string };
   room_created: { mode: string; rounds: number };
   room_joined: { mode: string };
+  room_shared: { method: 'link' | 'image' };
   mock_shared: { method: 'link' | 'x' | 'reddit' };
 }
 export type EventName = keyof AnalyticsEvents;

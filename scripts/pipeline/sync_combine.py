@@ -68,6 +68,16 @@ def combine_updates(combine: pl.DataFrame, prospects: list[dict], year: int) -> 
     return updates
 
 
+def unmatched(combine: pl.DataFrame, prospects: list[dict], year: int) -> list[str]:
+    """Players at the combine who are not on our board, or are spelled differently there."""
+    ours = {(name_key(p["full_name"]), school_key(p["school"])) for p in prospects}
+    return [
+        f"{r['player_name']} ({r['pos']}, {r['school']})"
+        for r in combine.filter(pl.col("season") == year).sort("player_name").to_dicts()
+        if (name_key(r["player_name"]), school_key(r["school"] or "")) not in ours
+    ]
+
+
 def main() -> None:
     args = parse_args("Sync combine results into prospects")
     db = connect(args.dry_run)
@@ -77,6 +87,11 @@ def main() -> None:
     prospects = db.select("prospects", order="id", draft_year=f"eq.{DRAFT_YEAR}") if db else []
     updates = combine_updates(combine, prospects, DRAFT_YEAR)
     print(f"Matched {len(updates)} of {len(prospects)} prospects.")
+    # Until a real board is loaded, everyone would be missing.
+    if any(not p["is_placeholder"] for p in prospects):
+        missing = unmatched(combine, prospects, DRAFT_YEAR)
+        if missing:
+            print("At the combine but not on the board: " + "; ".join(missing))
     if db is None or args.dry_run:
         print("Dry run: nothing written to Supabase.")
         return

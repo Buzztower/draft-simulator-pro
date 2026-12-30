@@ -1,0 +1,44 @@
+---
+interface Props {
+  code: string;
+  /** Absolute address of the room. */
+  url: string;
+  /** Changes with the results, so browsers fetch a new card. */
+  version: string;
+}
+
+const { code, url, version } = Astro.props;
+const image = `/api/og/room/${code}.png?v=${version}`;
+const button =
+  'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-sm border px-4 text-label font-semibold transition-colors bg-elevated border-border-strong hover:bg-hover hover:border-secondary';
+---
+
+<section class="mt-10" aria-labelledby="share-heading">
+  <h2 id="share-heading" class="font-display text-heading font-semibold">
+    Share the standings
+  </h2>
+  <div class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
+    <img
+      src={image}
+      alt="The standings as a card"
+      width="1200"
+      height="630"
+      loading="lazy"
+      class="border-border h-auto w-full border"
+    />
+    <div>
+      <div class="grid gap-2 sm:flex sm:flex-wrap">
+        <a class={button} href={image} download={`room-${code}.png`} data-save-card>
+          Save image
+        </a>
+        <button type="button" class={button} data-copy-room={url}>
+          Copy room link
+        </button>
+      </div>
+      <p class="text-label text-secondary mt-3 max-w-prose">
+        Post the image anywhere. Keep the link for friends: whoever has it can join the room and
+        read its chat.
+      </p>
+    </div>
+  </div>
+</section>

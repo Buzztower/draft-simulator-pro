@@ -1,0 +1,15 @@
+---
+/**
+ * Space for one ad, on summary pages only: never in the simulator, the draft room or a private
+ * room. Its height is fixed, so an ad that loads late cannot move the page. Draws nothing until
+ * PUBLIC_AD_SLOTS is on.
+ */
+import { PUBLIC_AD_SLOTS } from 'astro:env/client';
+---
+
+{PUBLIC_AD_SLOTS && (
+  <aside aria-label="Advertisement" class="mx-auto my-12 w-full max-w-[728px]">
+    <p class="text-label text-secondary mb-1">Advertisement</p>
+    <div data-ad-slot class="border-border h-[250px] border sm:h-[90px]"></div>
+  </aside>
+)}

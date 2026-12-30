@@ -4,12 +4,13 @@ import CurveChart from '@/components/content/CurveChart.astro';
 import PageHeader from '@/components/content/PageHeader.astro';
 import Prose from '@/components/content/Prose.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, HOURS } from '@/lib/cache';
 import { DRAFT_YEAR } from '@/lib/draft/year';
 import { CUTOFFS, WEIGHTS } from '@/lib/engine/gradeMock';
 import { CURVE_VERSION, futurePickValue, pickValue } from '@/lib/engine/tradeCurve';
 import { breadcrumbs } from '@/lib/seo';
 
-Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+cachePage(Astro, HOURS);
 
 const samples = [1, 5, 10, 20, 32, 50, 64, 100, 150, 200, 262];
 const points = (value: number) => Math.round(value).toLocaleString('en-US');

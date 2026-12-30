@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
 import { ApiError } from '@/lib/admin/errors';
 import { json, readBody } from '@/lib/http';
+import { limitByAddress, limitByUser } from '@/lib/rateLimit';
 import { saveMock } from '@/lib/simulator/mocks';
 import { saveMockSchema } from '@/lib/simulator/schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -16,9 +17,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
       throw new ApiError(503, 'Saving mocks is not set up yet.');
     }
+    await limitByAddress(request);
     const supabase = createSupabaseServerClient({ request, cookies, responseHeaders: headers });
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw new ApiError(401, 'Your guest session has ended. Try saving again.');
+    await limitByUser('mocks', data.user.id);
     const input = await readBody(request, saveMockSchema);
     return json({ slug: await saveMock(data.user.id, input) }, 201, headers);
   } catch (error) {

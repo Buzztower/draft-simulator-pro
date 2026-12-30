@@ -2,6 +2,8 @@ import type { TeamCode } from '@/lib/draft/teams';
 import type { Chaos, DraftAsset, Slot } from '@/lib/engine/mockDraft';
 import type { SimProspect, SimTeam } from '@/lib/simulator/types';
 
+export const ROOM_CODE = /^[A-Z0-9]{6}$/;
+
 export const ROOM_MODES = ['live', 'slow'] as const;
 export type RoomMode = (typeof ROOM_MODES)[number];
 

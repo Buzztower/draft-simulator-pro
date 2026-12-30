@@ -1,11 +1,14 @@
-import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
 import {
-  expect,
-  test,
-  type APIRequestContext,
-  type BrowserContext,
-  type Page,
-} from '@playwright/test';
+  checkPage,
+  draftOrder,
+  finishRoom,
+  ok,
+  readRoom,
+  send,
+  startedRoom,
+  watchConsole,
+} from './rooms';
 import { emailedLink, hydrated, local, mailUrl, service, signIn } from './session';
 
 /** Draft rooms need a local Supabase with Realtime. See "Tests with a database" in the README. */
@@ -15,85 +18,6 @@ const clock = (page: Page) => page.getByRole('region', { name: 'On the clock' })
 const draftButton = (page: Page) => clock(page).getByRole('button', { name: /^Draft / });
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Draft room views' }).getByRole('button', { name });
-
-function watchConsole(page: Page) {
-  const problems: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
-  return problems;
-}
-
-async function checkPage(page: Page, name: string, project: string, fullPage = false) {
-  await page.evaluate(() => document.fonts.ready);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, `${name} overflows`).toBeLessThanOrEqual(0);
-  // Lets colour transitions finish, which would otherwise fail the contrast check.
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: `screenshots/${name}-${project}.png`, fullPage });
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-}
-
-async function send(request: APIRequestContext, path: string, data: object = {}) {
-  const response = await request.post(`/api/rooms${path}`, { data });
-  return { status: response.status(), body: await response.json() };
-}
-
-async function ok(request: APIRequestContext, path: string, data: object = {}) {
-  const { status, body } = await send(request, path, data);
-  expect(status, `${path}: ${JSON.stringify(body)}`).toBe(200);
-  return body;
-}
-
-/** The first teams to pick in the 2027 order. */
-async function draftOrder() {
-  const { data: slots } = await service()
-    .from('draft_order_slots')
-    .select('current_team')
-    .eq('season', 2027)
-    .order('overall_pick')
-    .limit(32);
-  return slots!.map((s) => s.current_team as string);
-}
-
-async function readRoom(code: string) {
-  const { data } = await service().rpc('load_room', { p_code: code });
-  return data;
-}
-
-/** Two people in a room that has started. The first runs pick 1 and the second pick 2. */
-async function startedRoom(
-  host: BrowserContext,
-  guest: BrowserContext,
-  baseURL: string,
-  settings: { mode?: string; timerSec?: number; rounds?: number } = {},
-) {
-  await signIn(host, baseURL);
-  await signIn(guest, baseURL);
-  const order = await draftOrder();
-  const { code } = await ok(host.request, '', {
-    name: 'Test room',
-    displayName: 'Ana',
-    rounds: 1,
-    mode: 'live',
-    timerSec: 60,
-    chaos: 'balanced',
-    ...settings,
-  });
-  await ok(guest.request, `/${code}/join`, { displayName: 'Ben' });
-  const [first, second] = [order[0]!, order.find((team) => team !== order[0])!];
-  await ok(host.request, `/${code}/claim`, { team: first, claimed: true });
-  await ok(guest.request, `/${code}/claim`, { team: second, claimed: true });
-  await ok(host.request, `/${code}/start`);
-  // The room keeps its own copy of the board. The admin tests change the shared one meanwhile.
-  const { prospects } = (await readRoom(code)).board;
-  const players = prospects as { id: string }[];
-  return { code: code as string, first, second, order, players };
-}
 
 test('two guests join, claim, draft, trade and talk without a reload', async ({
   browser,
@@ -311,6 +235,20 @@ test.describe('rules', () => {
     await Promise.all([nobody.dispose(), outsider.close(), guest.close()]);
   });
 
+  test('opening rooms over and over is slowed down', async ({ context, baseURL }) => {
+    await signIn(context, baseURL!);
+    let refused = 0;
+    // Ten a minute. Twice that covers the minute turning over halfway. None of these is valid.
+    for (let tries = 1; tries <= 21 && !refused; tries++) {
+      const { status, body } = await send(context.request, '');
+      if (status === 429) {
+        refused = tries;
+        expect(body.error).toContain('Wait a minute');
+      } else expect(status).toBe(400);
+    }
+    expect(refused).toBeGreaterThan(10);
+  });
+
   test('CPU teams answer trades at once', async ({ browser, context, baseURL }) => {
     const guest = await browser.newContext({ baseURL });
     const { code, first, second, order } = await startedRoom(context, guest, baseURL!);
@@ -405,17 +343,11 @@ test('a slow draft runs to the leaderboard and shows up in My mocks', async ({
   await ok(context.request, `/${code}/pick`, { overall: 1, prospectId: players[0]!.id });
   await page.goto(`/room/${code}`);
   await expect(page.getByRole('timer')).toHaveText(/^(8:00:00|7:59:\d\d)$/);
-  // CPU teams go straight away in a slow draft, so the last pick by a person finishes it.
-  for (let room = await readRoom(code); room.status === 'active'; room = await readRoom(code)) {
-    const mine = room.board.slots[room.currentPick - 1].team;
-    const ben = room.members.find((m: { name: string }) => m.name === 'Ben');
-    const by = ben.teams.includes(mine) ? guest : context;
-    const taken = new Set(room.picks.map((pick: { prospectId: string }) => pick.prospectId));
-    const next = players.find(({ id }) => !taken.has(id))!;
-    await ok(by.request, `/${code}/pick`, { overall: room.currentPick, prospectId: next.id });
-  }
+  await finishRoom(code, context, guest);
 
   await expect(page).toHaveURL(`/room/${code}/leaderboard`);
+  // Another test may be entering real picks, which would open the other tab.
+  await page.goto(`/room/${code}/leaderboard?view=grades`);
   await expect(page.getByRole('listitem').filter({ hasText: 'Ana' }).first()).toContainText(
     '(you)',
   );
@@ -423,7 +355,7 @@ test('a slow draft runs to the leaderboard and shows up in My mocks', async ({
   await page.getByText("Ana's picks and trades").click();
   await checkPage(page, 'room-leaderboard', project.name, true);
   await page.getByRole('link', { name: 'Bragging rights' }).click();
-  await expect(page.getByText('Unlocks on draft night')).toBeVisible();
+  await expect(page).toHaveURL(/view=real$/);
 
   await page.goto('/my-mocks');
   await expect(page.getByRole('link', { name: /Test room/ })).toContainText('Finished');

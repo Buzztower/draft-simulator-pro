@@ -4,7 +4,8 @@ import pytest
 
 from common import Supabase, name_key, school_key, team_code
 from sync_cfbd_prospects import fetch_stats, group_stats
-from sync_combine import combine_updates
+from sync_combine import combine_updates, unmatched
+from sync_draft_results import draft_rows
 from team_needs import age_factor, season_quality
 
 
@@ -53,6 +54,24 @@ def test_combine_scores_against_position_peers_and_skips_strangers():
     assert update["values"]["height_in"] == 74
     assert update["values"]["combine_json"]["athleticism_score"] > 9
     assert "weight_lb" not in update["values"]
+
+
+def test_combine_players_missing_from_the_board_are_listed():
+    combine = pl.DataFrame([combine_row("Test Player Jr."), combine_row("Test Stranger"),
+                            combine_row("Last Year", 2026)])  # fmt: skip
+    board = [{"id": 1, "full_name": "Test Player", "school": "Ohio State"}]
+    assert unmatched(combine, board, 2027) == ["Test Stranger (WR, Ohio St.)"]
+
+
+def test_draft_results_use_our_codes():
+    row = {
+        "season": 2027, "round": 1, "pick": 2, "team": "RAM", "pfr_player_name": "Test Rusher",
+        "position": "OLB", "college": "Ohio St.", "gsis_id": None, "pfr_player_id": "TestRu00",
+    }  # fmt: skip
+    picks = pl.DataFrame([row, {**row, "pick": 1, "team": "LVR"}, {**row, "season": 2026}])
+    first, second = draft_rows(picks, 2027)
+    assert (first["overall_pick"], first["team_code"]) == (1, "LV")
+    assert (second["team_code"], second["position"]) == ("LAR", "EDGE")
 
 
 def stat(player_id, stat_type, value, player="A. Smith", category="passing"):

@@ -1,0 +1,135 @@
+---
+import { PositionPill } from '@/components/ui/PositionPill';
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import { RULES } from '@/lib/engine/roomScoring';
+import { whereabouts, type NamedPick, type RoomResult } from '@/lib/rooms/scores';
+import type { RoomMember } from '@/lib/rooms/types';
+
+interface Props {
+  result: RoomResult<RoomMember>;
+  /** Real picks entered so far. */
+  entered: number;
+  visitorId: string;
+}
+
+const { result, entered, visitorId } = Astro.props;
+const { standings, crystalBall, biggestWhiff, through } = result;
+const honors = [
+  {
+    title: 'Crystal Ball',
+    tone: 'text-emerald',
+    award: crystalBall,
+    none: 'Nobody has called a pick yet.',
+  },
+  {
+    title: 'Biggest whiff',
+    tone: 'text-red',
+    award: biggestWhiff,
+    none: 'No big misses yet.',
+  },
+];
+const points = (n: number) => (n === 1 ? '1 point' : `${n} points`);
+const mockedAt = ({ team, overall }: NamedPick) => `${team} at ${overall}`;
+---
+
+<p class="text-secondary mt-6">
+  {entered} real {entered === 1 ? 'pick' : 'picks'} in. Points can still go up as more are made.
+</p>
+<div class="mt-6 grid gap-x-10 gap-y-6 md:grid-cols-2">
+  {honors.map(({ title, tone, award, none }) => (
+    <section class="border-border border-t pt-4" aria-label={title}>
+      <h2 class={`font-display text-heading font-semibold ${tone}`}>{title}</h2>
+      {award ? (
+        <Fragment>
+          <p class="font-display mt-1 text-4xl leading-none font-bold break-words">
+            {award.by.name}
+          </p>
+          <p class="mt-2">
+            Mocked {award.outcome.pick.name} to {mockedAt(award.outcome.pick)}.{' '}
+            {`${whereabouts(award.outcome, through)}${award.outcome.points > 0 ? ` for ${points(award.outcome.points)}` : ''}.`}
+          </p>
+        </Fragment>
+      ) : (
+        <p class="text-secondary mt-1">{none}</p>
+      )}
+    </section>
+  ))}
+</div>
+
+<ol class="border-border mt-8 border-t" aria-label="Standings">
+  {standings.map(({ place, entry, total, outcomes, bestCall }) => (
+    <li class="border-border border-b py-5">
+      <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[4rem_minmax(0,1fr)_auto]">
+        <p class="font-display text-5xl leading-none font-bold sm:text-7xl">
+          <span class="sr-only">Place </span>
+          {place}
+        </p>
+        <div class="min-w-0">
+          <h3 class="font-display truncate text-3xl leading-tight font-semibold">
+            {entry.name}
+            {entry.userId === visitorId && <span class="text-secondary text-xl"> (you)</span>}
+          </h3>
+          <p class="text-label text-secondary mt-1">
+            {bestCall
+              ? `Best call: ${bestCall.pick.name} to ${mockedAt(bestCall.pick)}`
+              : `${outcomes.length} ${outcomes.length === 1 ? 'pick' : 'picks'}, no calls yet`}
+          </p>
+        </div>
+        <p class="text-right">
+          <span class="font-display block text-5xl leading-none font-bold sm:text-6xl">
+            {total}
+          </span>
+          <span class="text-label text-secondary">{total === 1 ? 'point' : 'points'}</span>
+        </p>
+      </div>
+      <details class="mt-3 sm:ml-20" data-member={entry.userId}>
+        <summary class="text-label text-secondary hover:text-primary flex min-h-11 cursor-pointer items-center font-medium transition-colors">
+          {entry.name}'s picks
+        </summary>
+        <ol class="border-border border-t">
+          {outcomes.map((outcome) => (
+            <li class="border-border text-label flex min-h-14 items-center gap-3 border-b py-1.5">
+              <span class="font-display w-8 text-right text-xl font-bold">
+                {outcome.pick.overall}
+              </span>
+              <TeamBadge code={outcome.pick.team} />
+              <span class="hidden sm:inline">
+                <PositionPill position={outcome.pick.position} />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{outcome.pick.name}</span>
+                <span class="text-secondary block">
+                  {`${whereabouts(outcome, through)}${outcome.rule === 'position' ? `. ${RULES.position.label}` : ''}`}
+                </span>
+              </span>
+              <span
+                class={`font-display w-10 text-right text-2xl font-bold ${outcome.points > 0 ? 'text-emerald' : 'text-secondary'}`}
+              >
+                {outcome.points > 0 ? `+${outcome.points}` : 0}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </li>
+  ))}
+</ol>
+
+<details class="border-border border-b">
+  <summary class="flex min-h-12 cursor-pointer items-center font-semibold">How points work</summary>
+  <div class="max-w-prose pb-6">
+    <dl class="border-border border-t">
+      {Object.values(RULES).map((rule) => (
+        <div class="border-border flex items-center gap-4 border-b py-2">
+          <dt class="font-display order-first w-10 text-right text-2xl font-bold">{rule.points}</dt>
+          <dd class="text-label">{rule.label}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="text-label text-secondary mt-3">
+      Each pick earns the best line it meets, once. Picks made after the real draft begins score
+      nothing. The biggest whiff is the pick that spent the most draft value on a player who lasted
+      much longer.
+    </p>
+  </div>
+</details>

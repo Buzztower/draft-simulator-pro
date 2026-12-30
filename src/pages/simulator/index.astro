@@ -2,11 +2,13 @@
 import { SimulatorSetup } from '@/components/islands/SimulatorSetup';
 import BoardNotice from '@/components/ui/BoardNotice.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { cachePage, MINUTES } from '@/lib/cache';
 import type { TeamCode } from '@/lib/draft/teams';
 import { loadSimulatorData } from '@/lib/simulator/data';
 import { readSettings } from '@/lib/simulator/schemas';
 
 const data = await loadSimulatorData();
+cachePage(Astro, MINUTES);
 const initial = readSettings(Astro.url.searchParams);
 const picks: Partial<Record<TeamCode, { round: number; overall: number }[]>> = {};
 for (const { team, round, overall } of data.slots) (picks[team] ??= []).push({ round, overall });

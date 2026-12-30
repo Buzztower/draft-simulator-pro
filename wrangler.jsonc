@@ -10,6 +10,18 @@
   },
   // Every minute: auto-picks in draft rooms where the clock ran out and nobody is watching.
   "triggers": { "crons": ["* * * * *"] },
+  // Counted per Cloudflare location, so these stop floods, not every last extra request.
+  // The namespace ids only have to be unique within the Cloudflare account.
+  "ratelimits": [
+    // Saving mocks and opening rooms, per person.
+    {
+      "name": "WRITES_PER_USER",
+      "namespace_id": "2701",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    // The same, per address. Higher, because a watch party shares one.
+    { "name": "WRITES_PER_IP", "namespace_id": "2702", "simple": { "limit": 60, "period": 60 } },
+  ],
   "workers_dev": true,
   "observability": {
     "enabled": true,
