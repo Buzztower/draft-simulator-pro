@@ -1,6 +1,11 @@
 ---
 // Add a page here once its route exists.
-const links = [{ href: '/simulator', label: 'Mock draft' }];
+const links = [
+  { href: '/simulator', label: 'Mock draft' },
+  { href: '/draft-order', label: 'Draft order' },
+  { href: '/big-board', label: 'Big board' },
+  { href: '/teams', label: 'Teams' },
+];
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 

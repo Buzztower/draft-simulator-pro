@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { MockReportView } from '@/components/ui/MockReportView';
+import { track } from '@/lib/analytics';
 import type { MockReport } from '@/lib/simulator/report';
 import { settingsQuery } from '@/lib/simulator/settings';
 import type { SaveMockInput } from '@/lib/simulator/schemas';
@@ -49,8 +50,12 @@ export default function FinishScreen(props: { report: MockReport; input: SaveMoc
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    track('mock_completed', {
+      rounds: report.rounds,
+      grade: report.overall?.letter ?? 'none',
+    });
     void attempt();
-  }, [attempt]);
+  }, [attempt, report]);
 
   if (!problem) {
     return (

@@ -1,0 +1,15 @@
+---
+import { getTeam, type TeamCode } from '@/lib/draft/teams';
+
+interface Props {
+  from: TeamCode;
+}
+const team = getTeam(Astro.props.from);
+---
+
+<span class="border-amber/60 text-amber text-data inline-flex h-6 items-center rounded-xs border px-1.5 font-mono whitespace-nowrap">
+  <span aria-hidden="true">via {team.code}</span>
+  <span class="sr-only">
+    Traded, from the {team.city} {team.name}
+  </span>
+</span>

@@ -1,0 +1,59 @@
+---
+import Contact from '@/components/content/Contact.astro';
+import PageHeader from '@/components/content/PageHeader.astro';
+import Prose from '@/components/content/Prose.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DISCLAIMER } from '@/lib/site';
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+---
+
+<BaseLayout title="Terms | DraftSimulatorPro" description="The terms for using DraftSimulatorPro.">
+  <PageHeader title="Terms of use">
+    <p>Last updated December 30, 2026.</p>
+  </PageHeader>
+  <Prose>
+    <p>
+      By using DraftSimulatorPro you agree to these terms. If you do not, please do not use the
+      site.
+    </p>
+
+    <h2>For entertainment</h2>
+    <p>
+      Mock drafts, projections, pick values and grades are for fun and discussion. They can be wrong
+      or out of date. Do not rely on them for betting or any other financial decision.
+    </p>
+
+    <h2>Using the site</h2>
+    <ul>
+      <li>Do not try to break, overload or get around the security of the site.</li>
+      <li>Do not collect its data in bulk with automated tools.</li>
+      <li>Do not use it to break the law or harm someone else.</li>
+    </ul>
+
+    <h2>Your mocks</h2>
+    <p>
+      You are free to share your mocks anywhere. We may show, store and remove saved mocks as needed
+      to run the site.
+    </p>
+
+    <h2>Not affiliated with the league</h2>
+    <p>{DISCLAIMER}</p>
+
+    <h2>No warranty</h2>
+    <p>
+      The site is provided as it is, without warranties of any kind. As far as the law allows, we
+      are not liable for losses that come from using it or from it being unavailable.
+    </p>
+
+    <h2>Data licenses</h2>
+    <p>
+      Some data comes from others under their own licenses, listed on{' '}
+      <a href="/about">the about page</a>. Those licenses still apply to that data.
+    </p>
+
+    <h2>Changes</h2>
+    <p>We may update these terms. The date at the top shows when they last changed.</p>
+    <Contact />
+  </Prose>
+</BaseLayout>

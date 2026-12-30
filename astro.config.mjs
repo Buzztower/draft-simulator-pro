@@ -8,6 +8,8 @@ export default defineConfig({
   output: 'server',
   // Auth state lives in Supabase cookies, so no KV-backed Astro session store is needed.
   session: false,
+  // Keeps the space where a line of text breaks before a link. The default drops it.
+  compressHTML: true,
   adapter: cloudflare({ imageService: 'passthrough' }),
   integrations: [react()],
   vite: { plugins: [tailwindcss()] },
@@ -28,6 +30,12 @@ export default defineConfig({
         optional: true,
       }),
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
+      // The site's name in Plausible. Without it no analytics are sent.
+      PUBLIC_PLAUSIBLE_DOMAIN: envField.string({
         context: 'client',
         access: 'public',
         optional: true,

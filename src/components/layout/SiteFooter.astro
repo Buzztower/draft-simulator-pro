@@ -1,14 +1,35 @@
 ---
+import { DISCLAIMER } from '@/lib/site';
+
+const pages = [
+  { href: '/methodology', label: 'Methodology' },
+  { href: '/about', label: 'About' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+];
 const link =
   'text-cyan inline-flex min-h-11 min-w-11 items-center underline decoration-1 underline-offset-4 hover:decoration-2';
 ---
 
 <footer class="border-border border-t">
   <div class="text-secondary text-label mx-auto grid w-full max-w-7xl gap-x-12 gap-y-4 px-5 py-8 sm:px-8 lg:grid-cols-2">
-    <p class="max-w-prose">
-      DraftSimulatorPro is not affiliated with, endorsed by, or sponsored by the NFL, NCAA, or any
-      member club.
-    </p>
+    <div>
+      <p class="max-w-prose">{DISCLAIMER}</p>
+      <nav aria-label="About this site" class="mt-2">
+        <ul class="-ml-3 flex flex-wrap">
+          {pages.map(({ href, label }) => (
+            <li>
+              <a
+                href={href}
+                class="hover:text-primary inline-flex min-h-11 items-center px-3 font-medium transition-colors"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
     <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 lg:justify-self-end">
       <dt>NFL data</dt>
       <dd class="flex gap-x-4">

@@ -1,0 +1,27 @@
+---
+/** A term that opens a short explanation. Native popover, so it needs no script. */
+interface Props {
+  id: string;
+  label: string;
+  /** What screen readers hear before the explanation opens. */
+  about: string;
+}
+const { id, label, about } = Astro.props;
+---
+
+<button
+  type="button"
+  popovertarget={id}
+  aria-label={`${label}, ${about}`}
+  class="decoration-secondary inline-flex min-h-11 min-w-11 items-center justify-end underline decoration-dotted underline-offset-4 hover:decoration-solid"
+>
+  {label}
+</button>
+<div
+  id={id}
+  popover="auto"
+  role="note"
+  class="anchored-popover border-border-strong bg-elevated text-primary text-label w-72 border p-4 text-left font-sans font-normal whitespace-normal"
+>
+  <slot />
+</div>

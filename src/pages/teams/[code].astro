@@ -1,0 +1,212 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import TeamLink from '@/components/content/TeamLink.astro';
+import Via from '@/components/content/Via.astro';
+import { PositionPill } from '@/components/ui/PositionPill';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatSlot } from '@/lib/draft/display';
+import { DEFAULT_NEED, NEED_LABELS, NEED_POSITIONS } from '@/lib/draft/needs';
+import { getTeam, TEAMS } from '@/lib/draft/teams';
+import { DRAFT_YEAR } from '@/lib/draft/year';
+import { pickValue } from '@/lib/engine/tradeCurve';
+import { formatDate, loadDraftOrder } from '@/lib/order/load';
+import { formatRecord } from '@/lib/order/standings';
+import { breadcrumbs, teamPath } from '@/lib/seo';
+import { loadSimulatorData } from '@/lib/simulator/data';
+
+const param = Astro.params.code ?? '';
+const code = TEAMS.find((team) => team.code === param.toUpperCase())?.code;
+if (!code) return Astro.rewrite('/404');
+const team = getTeam(code);
+if (param !== param.toLowerCase()) return Astro.redirect(teamPath(team), 301);
+
+const [order, data] = await Promise.all([loadDraftOrder(), loadSimulatorData()]);
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+
+const picks = order.slots.filter((slot) => slot.team === code);
+const gone = order.slots.filter((slot) => slot.from === code && slot.team !== code);
+const standing = order.standings?.[code];
+const total = picks.reduce((sum, slot) => sum + pickValue(slot.overall), 0);
+const capitalRank =
+  1 +
+  TEAMS.filter(
+    ({ code: other }) =>
+      order.slots
+        .filter((slot) => slot.team === other)
+        .reduce((sum, slot) => sum + pickValue(slot.overall), 0) > total,
+  ).length;
+
+const { needs = {}, capSpaceM = null } = data.teams.find((t) => t.code === code) ?? {};
+const ranked = NEED_POSITIONS.map((position) => ({
+  position,
+  level: needs[position] ?? DEFAULT_NEED,
+})).sort((a, b) => b.level - a.level);
+const topNeeds = ranked.slice(0, 3).map((need) => need.position);
+
+const name = `${team.city} ${team.name}`;
+const rivals = TEAMS.filter(
+  (t) => t.conference === team.conference && t.division === team.division && t.code !== code,
+);
+const first = picks[0];
+const facts: [string, string][] = [
+  ...(standing ? [[`${DRAFT_YEAR - 1} record`, formatRecord(standing)] as [string, string]] : []),
+  ['First pick', first ? `No. ${first.overall}` : 'None'],
+  ['Picks', String(picks.length)],
+  ['Pick value', `${Math.round(total).toLocaleString('en-US')}, ranked ${capitalRank} of 32`],
+  ['Cap space', capSpaceM === null ? 'Not set yet' : `$${capSpaceM.toFixed(1)}M`],
+];
+---
+
+<BaseLayout
+  title={`${name} ${DRAFT_YEAR} draft picks and needs | DraftSimulatorPro`}
+  description={`The ${name} have ${picks.length} ${picks.length === 1 ? 'pick' : 'picks'} in the ${DRAFT_YEAR} NFL Draft${first ? `, starting at No. ${first.overall}` : ''}. Biggest needs: ${topNeeds.join(', ')}.`}
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['Teams', '/teams'],
+    [name, teamPath(team)],
+  ])}
+>
+  <header
+    class="mt-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-l-3 pl-5 sm:mt-12 sm:pl-7"
+    style={`border-left-color: ${team.accent}`}
+  >
+    <div>
+      <p aria-hidden="true" class="font-display text-8xl leading-[0.8] font-bold sm:text-9xl">
+        {code}
+      </p>
+      <h1 class="font-display text-title mt-4 font-bold text-balance">
+        {name} {DRAFT_YEAR} draft
+      </h1>
+      <p class="text-secondary mt-1">
+        {team.conference} {team.division}
+      </p>
+    </div>
+    <a
+      href={`/simulator?teams=${code}`}
+      class="bg-emerald text-canvas border-emerald hover:bg-primary hover:border-primary inline-flex min-h-12 w-full items-center justify-center rounded-sm border px-6 font-semibold transition-colors sm:w-auto"
+    >
+      Mock as the {team.name}
+    </a>
+  </header>
+
+  <dl class="border-border mt-8 grid gap-x-8 border-t sm:grid-cols-2 lg:grid-cols-5">
+    {facts.map(([label, value]) => (
+      <div class="border-border flex justify-between gap-4 border-b py-3 lg:block">
+        <dt class="text-label text-secondary">{label}</dt>
+        <dd class="font-semibold lg:mt-1">{value}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div>
+      <section aria-labelledby="picks">
+        <h2 id="picks" class="font-display text-title font-bold">
+          Picks
+        </h2>
+        {picks.length === 0 ? (
+          <p class="text-secondary mt-3">The {team.name} have traded every pick in this draft.</p>
+        ) : (
+          <table class="mt-3 w-full text-left">
+            <thead class="text-label text-secondary border-border border-b">
+              <tr>
+                <th scope="col" class="w-14 px-2 py-2 text-center font-medium">
+                  Pick
+                </th>
+                <th scope="col" class="px-2 py-2 font-medium">
+                  Round
+                </th>
+                <th scope="col" class="px-2 py-2 text-right font-medium">
+                  Value
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {picks.map((slot) => (
+                <tr class="border-border h-14 border-b">
+                  <td class="font-display px-2 text-center text-3xl font-bold">{slot.overall}</td>
+                  <td class="px-2">
+                    <span class="flex flex-wrap items-center gap-3">
+                      Round {slot.round}
+                      <span class="text-data text-secondary font-mono">
+                        {formatSlot(slot.round, slot.pickInRound)}
+                      </span>
+                      {slot.from !== code && <Via from={slot.from} />}
+                      {slot.compensatory && (
+                        <span class="text-label text-secondary">Compensatory</span>
+                      )}
+                    </span>
+                  </td>
+                  <td class="text-data px-2 text-right font-mono tabular-nums">
+                    {Math.round(pickValue(slot.overall))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p class="text-label text-secondary mt-3 max-w-prose">
+          {order.projected ? 'Projected' : 'Set'} as of {formatDate(order.updatedAt)}. On{' '}
+          <a class="text-cyan underline underline-offset-4" href="/methodology">
+            our value curve
+          </a>
+          the first pick is worth 1,000 points.
+        </p>
+      </section>
+
+      {gone.length > 0 && (
+        <section class="mt-10" aria-labelledby="gone">
+          <h2 id="gone" class="font-display text-heading font-semibold">
+            Traded away
+          </h2>
+          <ul class="border-border mt-3 border-t">
+            {gone.map((slot) => (
+              <li class="border-border flex min-h-12 flex-wrap items-center gap-x-4 border-b px-2">
+                <span>
+                  Round {slot.round}, pick {slot.overall}, now with
+                </span>
+                <TeamLink code={slot.team} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+
+    <section aria-labelledby="needs">
+      <h2 id="needs" class="font-display text-title font-bold">
+        Needs
+      </h2>
+      <ul class="border-border mt-3 border-t">
+        {ranked.map(({ position, level }) => (
+          <li class="border-border grid min-h-11 grid-cols-[3.5rem_1fr_4rem] items-center gap-3 border-b">
+            <PositionPill position={position} />
+            <span aria-hidden="true" class="grid grid-cols-5 gap-1">
+              {NEED_LABELS.map((_, index) => (
+                <span class:list={['h-2', index < level ? 'bg-secondary' : 'bg-elevated']} />
+              ))}
+            </span>
+            <span class="text-label text-right">{NEED_LABELS[level - 1]}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="text-label text-secondary mt-3">
+        Needs start as an estimate from who has played this season, how productive they have been
+        and their age. You can change them before a mock.
+      </p>
+    </section>
+  </div>
+
+  <nav class="border-border mt-14 border-t pt-8 pb-16" aria-labelledby="division">
+    <h2 id="division" class="font-display text-heading font-semibold">
+      Rest of the {team.conference} {team.division}
+    </h2>
+    <ul class="mt-2 flex flex-wrap gap-x-10">
+      {rivals.map((rival) => (
+        <li>
+          <TeamLink code={rival.code} />
+        </li>
+      ))}
+    </ul>
+  </nav>
+</BaseLayout>

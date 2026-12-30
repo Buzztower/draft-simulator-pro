@@ -1,0 +1,26 @@
+---
+import { TeamBadge } from '@/components/ui/TeamBadge';
+import { getTeam, type TeamCode } from '@/lib/draft/teams';
+import { teamPath } from '@/lib/seo';
+
+interface Props {
+  code: TeamCode;
+  /** Hides the full name on phones, where the code is enough. */
+  short?: boolean;
+}
+const { code, short = false } = Astro.props;
+const team = getTeam(code);
+---
+
+<a href={teamPath(team)} class="group inline-flex min-h-11 items-center gap-3">
+  <TeamBadge code={code} />
+  <span
+    class:list={[
+      'font-medium underline-offset-4 group-hover:underline',
+      short && 'sr-only sm:not-sr-only',
+    ]}
+  >
+    {team.city}
+    {team.name}
+  </span>
+</a>

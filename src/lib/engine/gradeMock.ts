@@ -40,12 +40,12 @@ export interface MockGrade {
 }
 
 const PAR = 75;
-const WEIGHTS = { board: 40, need: 30, position: 15, trades: 15 } as const;
+export const WEIGHTS = { board: 40, need: 30, position: 15, trades: 15 } as const;
 const PICK_WEIGHT = WEIGHTS.board + WEIGHTS.need + WEIGHTS.position;
 const NEED_SCORE = [30, 45, 60, 75, 90, 100] as const;
 const PREMIUM: ReadonlySet<Position> = new Set(['QB', 'OT', 'EDGE', 'CB', 'WR']);
 
-const CUTOFFS: [number, Grade][] = [
+export const CUTOFFS: [number, Grade][] = [
   [95, 'A+'],
   [90, 'A'],
   [86, 'A-'],

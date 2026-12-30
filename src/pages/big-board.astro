@@ -1,0 +1,155 @@
+---
+import { PUBLIC_SITE_URL } from 'astro:env/client';
+import PageHeader from '@/components/content/PageHeader.astro';
+import { formatHeight } from '@/components/islands/room/format';
+import BoardNotice from '@/components/ui/BoardNotice.astro';
+import { Input } from '@/components/ui/Field';
+import { PositionPill } from '@/components/ui/PositionPill';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { boardHref, filterBoard, readBoardFilter, statLine } from '@/lib/board';
+import { POSITIONS } from '@/lib/draft/display';
+import { DRAFT_YEAR } from '@/lib/draft/year';
+import { breadcrumbs } from '@/lib/seo';
+import { loadSimulatorData } from '@/lib/simulator/data';
+import type { SimProspect } from '@/lib/simulator/types';
+
+const { prospects } = await loadSimulatorData();
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+
+const filter = readBoardFilter(Astro.url.searchParams);
+const shown = filterBoard(prospects, filter);
+const present = POSITIONS.filter((position) => prospects.some((p) => p.position === position));
+
+/** A column appears once anyone on the board has something to put in it. */
+const columns = [
+  { label: 'Height', value: (p: SimProspect) => formatHeight(p.heightIn) },
+  { label: 'Weight', value: (p: SimProspect) => p.weightLb },
+  { label: '40', value: (p: SimProspect) => p.forty?.toFixed(2) },
+  { label: 'Athletic score', value: (p: SimProspect) => p.combine?.athleticism_score?.toFixed(1) },
+].filter(({ value }) => prospects.some((p) => value(p)));
+const hasStats = prospects.some((p) => statLine(p));
+const chip =
+  'inline-flex min-h-11 min-w-11 items-center justify-center border px-3 rounded-sm text-label font-semibold transition-colors border-border-strong hover:bg-hover aria-[current=true]:border-cyan aria-[current=true]:bg-elevated aria-[current=true]:text-cyan';
+const heading = 'px-2 py-2 font-medium';
+---
+
+<BaseLayout
+  title={`${DRAFT_YEAR} NFL draft big board | DraftSimulatorPro`}
+  description={`Our ${DRAFT_YEAR} NFL draft prospect rankings by position, with combine results and college stats.`}
+  noindex={prospects.some((p) => p.placeholder)}
+  jsonLd={breadcrumbs(PUBLIC_SITE_URL, [
+    ['Home', '/'],
+    ['Big board', '/big-board'],
+  ])}
+>
+  <PageHeader title={`${DRAFT_YEAR} big board`}>
+    <p>The {prospects.length} prospects every mock on this site drafts from, best first.</p>
+  </PageHeader>
+  <BoardNotice prospects={prospects} />
+
+  <form method="get" action="/big-board" role="search" class="flex max-w-md gap-2">
+    {filter.position && <input type="hidden" name="pos" value={filter.position} />}
+    <label class="min-w-0 flex-1">
+      <span class="sr-only">Search by name or school</span>
+      <Input
+        type="search"
+        name="q"
+        defaultValue={filter.search}
+        placeholder="Name or school"
+        maxLength={60}
+      />
+    </label>
+    <button class="bg-elevated border-border-strong hover:bg-hover hover:border-secondary text-label min-h-11 rounded-sm border px-4 font-semibold transition-colors">
+      Search
+    </button>
+  </form>
+  <nav aria-label="Filter by position" class="mt-3">
+    <ul class="flex flex-wrap gap-1.5">
+      {[null, ...present].map((position) => (
+        <li>
+          <a
+            href={boardHref(position, filter.search)}
+            aria-current={filter.position === position ? 'true' : undefined}
+            class={chip}
+          >
+            {position ?? 'All'}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  {shown.length === 0 ? (
+    <p class="py-16">
+      Nobody on the board matches that.
+      <a href="/big-board" class="text-cyan underline underline-offset-4">
+        See everyone
+      </a>
+    </p>
+  ) : (
+    <table class="mt-6 mb-16 w-full text-left">
+      <caption class="sr-only">Prospects by rank</caption>
+      <thead class="text-label text-secondary border-border border-b">
+        <tr>
+          <th scope="col" class={`${heading} w-14 text-center`}>
+            Rank
+          </th>
+          <th scope="col" class={heading}>
+            Player
+          </th>
+          <th scope="col" class={`${heading} w-20`}>
+            Position
+          </th>
+          <th scope="col" class={`${heading} hidden sm:table-cell`}>
+            School
+          </th>
+          {columns.map(({ label }) => (
+            <th scope="col" class={`${heading} hidden text-right md:table-cell`}>
+              {label}
+            </th>
+          ))}
+          {hasStats && (
+            <th scope="col" class={`${heading} hidden lg:table-cell`}>
+              Last season
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((p) => (
+          <tr class="border-border border-b">
+            <td class="font-display px-2 text-center text-2xl font-bold">{p.rank}</td>
+            <td class="px-2 py-2.5">
+              <span class="font-display text-2xl leading-none font-semibold">{p.name}</span>
+              <span class="text-label text-secondary block sm:hidden">{p.school}</span>
+              {columns.length > 0 && (
+                <span class="text-data text-secondary block font-mono md:hidden">
+                  {columns
+                    .filter(({ value }) => value(p))
+                    .map(({ label, value }) => `${label} ${value(p)}`)
+                    .join(', ')}
+                </span>
+              )}
+              {hasStats && statLine(p) && (
+                <span class="text-label text-secondary block lg:hidden">{statLine(p)}</span>
+              )}
+            </td>
+            <td class="px-2">
+              <PositionPill position={p.position} />
+              <span class="text-data text-secondary ml-1 hidden font-mono sm:inline">
+                {p.positionRank}
+              </span>
+            </td>
+            <td class="hidden px-2 sm:table-cell">{p.school}</td>
+            {columns.map(({ value }) => (
+              <td class="text-data hidden px-2 text-right font-mono tabular-nums md:table-cell">
+                {value(p) || <span class="text-secondary">n/a</span>}
+              </td>
+            ))}
+            {hasStats && <td class="text-label hidden px-2 lg:table-cell">{statLine(p)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</BaseLayout>

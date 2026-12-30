@@ -38,12 +38,25 @@ npx playwright test e2e/admin e2e/simulator
 
 `/simulator` is the setup screen and `/simulator/draft` the draft room. All of a draft's settings, its seed included, are in the draft room URL. The rules, CPU teams, trades and grades are in `src/lib/engine`.
 
-Without a database the simulator runs on `src/lib/simulator/baseline.json`: the seeded draft order, estimated needs and placeholder prospects. `scripts/export-baseline.mjs` rewrites it.
+Without a database the simulator runs on `src/lib/simulator/baseline.json`: the seeded draft order, estimated needs and placeholder prospects. The draft order and team pages use `src/lib/order/baseline.json`, which adds this season's games. `scripts/export-baseline.mjs` rewrites both.
 
 Saving a mock needs two things in the Supabase project:
 
 - Anonymous sign-ins turned on (Authentication, Sign In / Providers). Guests get an anonymous session when their draft ends.
 - `SUPABASE_SECRET_KEY` as a Worker secret. The server replays each draft, grades it itself and writes it with that key.
+
+## Share cards
+
+`/api/og/mock/[slug].png` draws a saved mock as a 1200 by 630 PNG, and `/api/og/site.png` is the card for every other page. The designs are in `src/lib/og/cards.tsx`. Satori lays them out and resvg turns them into pixels, both as Wasm.
+
+- Drawing a card takes more CPU time than the 10 ms per request on Cloudflare's free Workers plan, so production needs the paid plan.
+- Cards are cached at the edge for a week with the Cache API, which only works on a custom domain, not on workers.dev.
+- Links and card addresses use `PUBLIC_SITE_URL`, so set it to the address people visit.
+- After updating a `@fontsource` package, run `uv run scripts/build-og-fonts.py`.
+
+## Analytics
+
+Set `PUBLIC_PLAUSIBLE_DOMAIN` at build time to count `mock_started`, `trade_completed`, `mock_completed` and `mock_shared` in Plausible. Without it nothing is sent.
 
 ## Data and admin
 

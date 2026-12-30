@@ -1,7 +1,12 @@
 ---
-import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
+import {
+  PUBLIC_SITE_URL,
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  PUBLIC_SUPABASE_URL,
+} from 'astro:env/client';
 import StatusRow from '@/components/ui/StatusRow.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { webApplication } from '@/lib/seo';
 import { getHealthReport } from '@/lib/health';
 
 const { checks } = await getHealthReport({
@@ -20,7 +25,7 @@ const database = {
 <BaseLayout
   title="DraftSimulatorPro: NFL mock draft simulator"
   description="Run your team's draft, trade picks, and see how your board holds up. In development for the 2027 NFL Draft."
-  noindex
+  jsonLd={webApplication(PUBLIC_SITE_URL)}
 >
   <section class="py-14 sm:py-24">
     <h1 class="font-display max-w-3xl text-5xl leading-none font-bold text-balance sm:text-7xl">
