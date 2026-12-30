@@ -48,3 +48,42 @@ jobs:
       - run: npm run test:db
         env:
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: scripts/pipeline
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          working-directory: scripts/pipeline
+          enable-cache: true
+          cache-dependency-glob: scripts/pipeline/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run python -m pytest
+
+  # Runs the pipeline and the signed-in admin tests against a real local Supabase.
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          working-directory: scripts/pipeline
+          enable-cache: true
+          cache-dependency-glob: scripts/pipeline/uv.lock
+      - run: npm ci
+      - run: npm run supabase:start
+      - run: npm run -s supabase:env >> "$GITHUB_ENV"
+      - run: npm run supabase:seed
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test admin

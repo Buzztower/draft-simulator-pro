@@ -1,0 +1,74 @@
+---
+import { Button } from '@/components/ui/Button';
+import type { AdminSession } from '@/lib/admin/auth';
+
+interface Props {
+  session: Exclude<AdminSession, { status: 'admin' }>;
+}
+
+const { session } = Astro.props;
+const notices: Record<string, { text: string; tone: string }> = {
+  sent: {
+    text: 'Check your email and open the link in this browser. It works once.',
+    tone: 'text-emerald',
+  },
+  email: { text: 'Enter a full email address.', tone: 'text-red' },
+  failed: {
+    text: 'The email could not be sent. Wait a minute, then try again.',
+    tone: 'text-red',
+  },
+  expired: {
+    text: 'That link has expired or was opened in another browser. Send a new one.',
+    tone: 'text-red',
+  },
+};
+const notice = notices[Astro.url.searchParams.get('notice') ?? ''];
+---
+
+<section class="mx-auto max-w-md py-16 sm:py-24">
+  {session.status === 'forbidden' ? (
+    <>
+      <h1 class="font-display text-title font-bold">Admins only</h1>
+      <p class="text-secondary mt-4">
+        You are signed in as {session.email ?? 'a guest'}, which does not have admin access.
+      </p>
+      <form method="post" action="/api/auth/sign-out" class="mt-6">
+        <Button type="submit">Sign out</Button>
+      </form>
+    </>
+  ) : session.configured ? (
+    <>
+      <h1 class="font-display text-title font-bold">Admin sign-in</h1>
+      <p class="text-secondary mt-4">We will email you a sign-in link. There is no password.</p>
+      <form method="post" action="/api/auth/magic-link" class="mt-6">
+        <label for="email" class="text-label font-medium">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          aria-describedby={notice && 'notice'}
+          class="border-border-strong bg-surface mt-2 block min-h-11 w-full rounded-sm border px-3"
+        />
+        <Button type="submit" variant="primary" className="mt-4 w-full">
+          Email me a link
+        </Button>
+      </form>
+      {notice && (
+        <p id="notice" role="status" class:list={['text-label mt-4', notice.tone]}>
+          {notice.text}
+        </p>
+      )}
+    </>
+  ) : (
+    <>
+      <h1 class="font-display text-title font-bold">Admin is not set up</h1>
+      <p class="text-secondary mt-4">
+        Sign-in needs a Supabase project. Add its URL and publishable key, then build again.
+      </p>
+    </>
+  )}
+</section>

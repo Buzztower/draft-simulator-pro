@@ -1,0 +1,86 @@
+name: Data sync
+
+on:
+  schedule:
+    # Times are UTC. Every 30 minutes while NFL games are on, from September to February.
+    - cron: '*/30 14-23 * 1,2,9-12 0,1,4,6'
+    - cron: '*/30 0-5 * 1,2,9-12 0,1,2,5'
+    # Daily, all year.
+    - cron: '0 10 * * *'
+    # Weekly on Tuesday: college stats and combine corrections.
+    - cron: '0 4 * * 2'
+    # Daily around the combine.
+    - cron: '0 11 25-29 2 *'
+    - cron: '0 11 1-15 3 *'
+    # Monthly refit of the trade curve.
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Script to run
+        type: choice
+        options:
+          - sync_games_and_order
+          - sync_cfbd_prospects
+          - sync_combine
+          - compute_trade_curve
+          - seed_2027_baseline
+      dry_run:
+        description: Fetch and compute, but write nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One run at a time. A queued run is replaced by a newer one, never cancelled midway.
+concurrency:
+  group: data-sync-${{ github.event.schedule || inputs.script }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+      SCHEDULE: ${{ github.event.schedule }}
+      SCRIPT: ${{ inputs.script }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Choose scripts
+        id: plan
+        run: |
+          case "$SCHEDULE" in
+            '') scripts="$SCRIPT" ;;
+            '0 4 * * 2') scripts="sync_combine ${CFBD_API_KEY:+sync_cfbd_prospects}" ;;
+            '0 11 25-29 2 *' | '0 11 1-15 3 *') scripts="sync_combine" ;;
+            '0 6 1 * *') scripts="compute_trade_curve" ;;
+            *) scripts="sync_games_and_order" ;;
+          esac
+          # Scheduled runs stay quiet until a Supabase project is connected.
+          if [ -n "$SCHEDULE" ] && [ -z "$PUBLIC_SUPABASE_URL" -o -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::notice::Skipped. Set PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY to turn on data sync."
+            scripts=""
+          fi
+          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.plan.outputs.scripts != ''
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.plan.outputs.scripts != ''
+        with:
+          working-directory: scripts/pipeline
+          enable-cache: true
+          cache-dependency-glob: scripts/pipeline/uv.lock
+      - name: Run
+        if: steps.plan.outputs.scripts != ''
+        working-directory: scripts/pipeline
+        env:
+          SCRIPTS: ${{ steps.plan.outputs.scripts }}
+        run: |
+          for script in $SCRIPTS; do
+            echo "::group::$script"
+            uv run --locked --no-dev python "$script.py" $([ "$DRY_RUN" = true ] && echo --dry-run)
+            echo "::endgroup::"
+          done

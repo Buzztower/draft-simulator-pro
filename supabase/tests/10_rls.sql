@@ -1,29 +1,7 @@
 -- Behavioural checks for grants and RLS. Any failure raises and aborts.
-create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
-begin
-  if ok is not true then raise exception 'FAILED: %', label; end if;
-  raise notice 'ok: %', label;
-end;
-$$;
+\ir helpers.sql
 
--- Runs a statement that must be refused with the given SQLSTATE.
-create function pg_temp.expect_error(statement text, code text, label text) returns void
-language plpgsql as $$
-begin
-  begin
-    execute statement;
-  exception when others then
-    if sqlstate = code then
-      raise notice 'ok: %', label;
-      return;
-    end if;
-    raise exception 'FAILED: % (got % %)', label, sqlstate, sqlerrm;
-  end;
-  raise exception 'FAILED: % (statement succeeded)', label;
-end;
-$$;
-
-select pg_temp.expect(count(*) = 16 and bool_and(relrowsecurity), 'RLS is on for all 16 tables')
+select pg_temp.expect(count(*) = 17 and bool_and(relrowsecurity), 'RLS is on for all 17 tables')
 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r';
 select pg_temp.expect(
   not exists (

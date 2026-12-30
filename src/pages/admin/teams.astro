@@ -1,0 +1,15 @@
+---
+import { TeamsAdmin } from '@/components/islands/admin/TeamsAdmin';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession } from '@/lib/admin/auth';
+import { loadTeams } from '@/lib/admin/board';
+
+const session = await getAdminSession(Astro, Astro.response.headers);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (session.status !== 'admin') Astro.response.status = session.status === 'forbidden' ? 403 : 401;
+const initial = session.status === 'admin' ? await loadTeams(session.supabase) : null;
+---
+
+<AdminLayout title="Team baselines" session={session}>
+  {initial && <TeamsAdmin client:load initial={initial} />}
+</AdminLayout>

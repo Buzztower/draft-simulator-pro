@@ -1,0 +1,15 @@
+---
+import { BoardAdmin } from '@/components/islands/admin/BoardAdmin';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getAdminSession } from '@/lib/admin/auth';
+import { loadBoard } from '@/lib/admin/board';
+
+const session = await getAdminSession(Astro, Astro.response.headers);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (session.status !== 'admin') Astro.response.status = session.status === 'forbidden' ? 403 : 401;
+const initial = session.status === 'admin' ? await loadBoard(session.supabase) : null;
+---
+
+<AdminLayout title="Big board" session={session}>
+  {initial && <BoardAdmin client:load initial={initial} />}
+</AdminLayout>

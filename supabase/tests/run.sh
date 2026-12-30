@@ -12,5 +12,7 @@ for migration in migrations/*.sql; do
   echo "Applying $migration"
   run --single-transaction -f "$migration"
 done
-run -f tests/10_rls.sql 2>&1 | sed -n 's/.*NOTICE:  //p; /ERROR/p'
+for checks in tests/[1-9]0_*.sql; do
+  run -f "$checks" 2>&1 | sed -n 's/.*NOTICE:  //p; /ERROR/p'
+done
 echo "Database checks passed"

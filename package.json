@@ -34,6 +34,7 @@
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.8.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.79.0",
@@ -51,6 +52,9 @@
     "lint": "eslint . && prettier --check . && astro check",
     "format": "prettier --write .",
     "deploy": "npm run build && wrangler deploy",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "supabase:start": "supabase start -x studio,realtime,postgres-meta",
+    "supabase:env": "bash supabase/local-env.sh",
+    "supabase:seed": "bash supabase/local-seed.sh"
   }
 }
