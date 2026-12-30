@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field, Select } from '@/components/ui/Field';
+import { TeamBadge } from '@/components/ui/TeamBadge';
 import { TradeBalanceMeter } from '@/components/ui/TradeBalanceMeter';
 import { getTeam, TEAMS, type TeamCode } from '@/lib/draft/teams';
 import { counterOffer, evaluateTrade } from '@/lib/engine/cpuTrade';
@@ -31,7 +32,10 @@ function AssetList(props: {
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-label font-medium text-secondary">{props.title}</legend>
+      <legend className="mb-2 flex w-full items-center justify-between gap-2 font-display text-2xl leading-none font-semibold">
+        {props.title}
+        <TeamBadge code={props.team} />
+      </legend>
       <div className="max-h-56 overflow-y-auto border border-border sm:max-h-72">
         {props.assets.map((asset) => {
           const key = assetKey(asset);

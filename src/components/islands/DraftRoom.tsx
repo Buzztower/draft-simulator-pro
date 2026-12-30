@@ -47,7 +47,7 @@ const BoardRow = memo(function BoardRow(props: {
   slot: Slot;
   player?: SimProspect;
   onTheClock: boolean;
-  mine: boolean;
+  mine?: boolean;
 }) {
   const { slot, player, onTheClock, mine } = props;
   return (
@@ -241,13 +241,15 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
     <div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:gap-8">
       <div className="flex min-w-0 items-center gap-4 @4xl:flex-1 @4xl:gap-10">
         <div className="flex shrink-0 items-center gap-3">
-          <span className="min-w-12 font-display text-4xl leading-none font-bold">
+          <span className="min-w-12 font-display text-5xl leading-none font-bold @4xl:text-7xl">
             {slot.overall}
           </span>
           <div>
-            <TeamBadge code={slot.team} />
+            <span className="text-primary">
+              <TeamBadge code={slot.team} />
+            </span>
             <p
-              className={`mt-1 text-label font-semibold ${usersTurn ? 'text-emerald' : offer ? 'text-amber' : 'text-secondary'}`}
+              className={`mt-1 text-label font-semibold ${usersTurn ? '' : offer ? 'text-amber' : 'text-secondary'}`}
             >
               {status}
             </p>
@@ -256,14 +258,18 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
         <div className="min-w-0 flex-1 text-right text-label @4xl:text-left">
           {usersTurn && target ? (
             <>
-              <p className="truncate text-body font-semibold">{target.name}</p>
-              <p className="truncate text-secondary">
+              <p className="truncate font-display text-2xl leading-tight font-bold @4xl:text-4xl">
+                {target.name}
+              </p>
+              <p className="truncate">
                 {target.position}, {target.school}, ranked {target.rank}
               </p>
             </>
           ) : nextUserPick ? (
             <>
-              <p className="font-semibold">You pick at {nextUserPick.overall}</p>
+              <p className="font-display text-2xl leading-tight font-semibold">
+                You pick at {nextUserPick.overall}
+              </p>
               <p className="text-secondary">
                 {away} {away === 1 ? 'pick' : 'picks'} away
               </p>
@@ -276,7 +282,7 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
       <div className="flex gap-2">
         {usersTurn ? (
           <Button
-            variant="primary"
+            variant="onAccent"
             className="min-w-0 flex-1 @4xl:min-w-48"
             disabled={!target}
             onClick={() => target && draftPlayer(target.id)}
@@ -329,6 +335,7 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
         onViewChange={setView}
         selfScrolling={['Prospects']}
         clockBar={clockBar}
+        clockTone={usersTurn ? 'emerald' : undefined}
         overlay={
           offer &&
           !trading && (
@@ -361,6 +368,7 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
           Prospects: (
             <ProspectPanel
               prospects={matches}
+              atPick={nextUserPick?.overall}
               targetId={target?.id}
               topNeeds={topNeeds}
               search={search}
@@ -382,7 +390,6 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
                         slot={s}
                         player={playerAt(s)}
                         onTheClock={s.overall === slot.overall}
-                        mine={false}
                       />
                     </li>
                   ))}
@@ -400,11 +407,13 @@ export function DraftRoom({ settings, teams, slots, prospects }: DraftRoomProps)
                       <PositionPill position={spot} />
                       <span aria-hidden="true" className="h-1.5 bg-elevated">
                         <span
-                          className="block h-full bg-secondary"
+                          className={`block h-full ${level >= 4 ? 'bg-primary' : 'bg-border-strong'}`}
                           style={{ width: `${level * 20}%` }}
                         />
                       </span>
-                      <span className="w-14 text-right text-label text-secondary">
+                      <span
+                        className={`w-14 text-right text-label ${level >= 4 ? 'font-semibold' : 'text-secondary'}`}
+                      >
                         {level === 0 ? 'Filled' : NEED_LABELS[level - 1]}
                       </span>
                     </li>

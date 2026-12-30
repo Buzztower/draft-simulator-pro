@@ -19,7 +19,7 @@ export interface PickCardProps {
   /** Omit while the pick has not been made. */
   player?: PickedPlayer;
   onTheClock?: boolean;
-  /** Marks the user's own picks in a list of everyone's. */
+  /** In a list of everyone's picks: true marks the user's own, false another team's. */
   mine?: boolean;
   /** Turns the player name into a link that covers the whole card. */
   href?: string;
@@ -38,29 +38,45 @@ export function PickCard(props: PickCardProps) {
     preview,
     mine,
   } = props;
+  // Solid green means the user is up. Another team on the clock only gets the outline.
+  const solid = onTheClock && mine !== false;
   const delta = player && valueDelta(overall, player.boardRank);
   return (
     <article
       data-preview={preview}
       aria-label={`Pick ${overall}${mine ? ', yours' : ''}`}
-      className={`relative grid min-h-18 grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border px-3 py-2.5 transition-colors ${
-        onTheClock ? 'border-emerald bg-surface' : 'border-border bg-surface'
-      } ${player || onTheClock ? '' : 'border-dashed'} ${mine ? 'border-l-3 border-l-primary' : ''} ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
+      className={`relative grid min-h-18 grid-cols-[3.5rem_minmax(0,1fr)] border transition-[border-color] ${
+        onTheClock
+          ? `border-emerald ${solid ? 'bg-emerald text-canvas' : 'bg-surface text-emerald'}`
+          : player
+            ? 'border-border bg-surface'
+            : mine
+              ? 'border-border-strong'
+              : 'border-dashed border-border'
+      } ${href ? 'hover:border-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cyan' : ''}`}
     >
-      <div className="text-center">
+      <div
+        className={`flex flex-col items-center justify-center ${
+          onTheClock
+            ? ''
+            : mine
+              ? 'bg-primary text-canvas'
+              : player
+                ? 'bg-elevated text-secondary'
+                : 'text-secondary'
+        }`}
+      >
         <p
-          className={`font-display text-3xl leading-none font-bold ${player || onTheClock ? '' : 'text-secondary'}`}
+          className={`font-display text-4xl leading-none font-bold ${player && !mine ? 'text-primary' : ''}`}
         >
           {overall}
         </p>
-        <p className="mt-1 font-mono text-xs text-secondary tabular-nums">
-          {formatSlot(round, pickInRound)}
-        </p>
+        <p className="mt-0.5 font-mono text-xs tabular-nums">{formatSlot(round, pickInRound)}</p>
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           {player ? (
-            <p className="truncate font-semibold">
+            <p className="truncate font-display text-2xl leading-none font-semibold">
               {href ? (
                 <a href={href} className="outline-none after:absolute after:inset-0">
                   {player.name}
@@ -70,14 +86,22 @@ export function PickCard(props: PickCardProps) {
               )}
             </p>
           ) : (
-            <p className={onTheClock ? 'font-semibold text-emerald' : 'text-secondary'}>
-              {onTheClock ? 'On the clock' : 'Upcoming'}
+            <p
+              className={
+                onTheClock
+                  ? 'font-display text-2xl leading-none font-bold'
+                  : 'text-label text-secondary'
+              }
+            >
+              {onTheClock ? 'On the clock' : mine ? 'Your pick' : 'Upcoming'}
             </p>
           )}
-          <TeamBadge code={team} />
+          <span className="text-primary">
+            <TeamBadge code={team} />
+          </span>
         </div>
         {player && delta && (
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <PositionPill position={player.position} />
             <p className="min-w-0 flex-1 truncate text-label text-secondary">{player.school}</p>
             <p

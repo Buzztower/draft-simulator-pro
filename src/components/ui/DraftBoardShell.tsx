@@ -6,6 +6,8 @@ export type DraftView = (typeof DRAFT_VIEWS)[number];
 export interface DraftBoardShellProps {
   /** Contents of the On the Clock bar: top of the room on desktop, pinned to the bottom on mobile. */
   clockBar: ReactNode;
+  /** Fills the bar when the user is up: green, then amber and red as time runs out. */
+  clockTone?: 'emerald' | 'amber' | 'red';
   panels: Record<DraftView, ReactNode>;
   /** The panel shown when there is only room for one. */
   view: DraftView;
@@ -15,6 +17,12 @@ export interface DraftBoardShellProps {
   /** Floats over the panels, for something that needs an answer. */
   overlay?: ReactNode;
 }
+
+const barTones = {
+  emerald: 'border-emerald bg-emerald text-canvas',
+  amber: 'border-amber bg-amber text-canvas',
+  red: 'border-red bg-red text-canvas',
+};
 
 const placement: Record<DraftView, string> = {
   Board: '@4xl:col-start-1 @4xl:row-span-2 @4xl:border-r',
@@ -29,6 +37,7 @@ const placement: Record<DraftView, string> = {
  */
 export function DraftBoardShell({
   clockBar,
+  clockTone,
   panels,
   view,
   onViewChange,
@@ -40,7 +49,7 @@ export function DraftBoardShell({
       <div className="flex h-full flex-col">
         <section
           aria-label="On the clock"
-          className="order-last border-t border-border-strong bg-surface px-4 py-3 @4xl:order-first @4xl:border-t-0 @4xl:border-b"
+          className={`order-last border-t px-4 py-3 @4xl:order-first @4xl:border-t-0 @4xl:border-b @4xl:py-4 ${clockTone ? barTones[clockTone] : 'border-border-strong bg-surface'}`}
         >
           {clockBar}
         </section>
